@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { formatRupiah, type KategoriTiket } from "@/utils/api";
-import type { RectDef, VenueLayout } from "@/utils/venueLayouts";
+import { AUTO_KEY, buildAutoLayout, type RectDef, type VenueLayout, type ZoneDef } from "@/utils/venueLayouts";
 
 /**
  * Denah per venue. Bentuk denah (zona, panggung, gate) datang dari `layout`
@@ -95,35 +95,68 @@ function Block({ r }: { r: RectDef }) {
   );
 }
 
-export default function VenueMap({ layout, tiers, selected, onSelect, saleOpen = true }: Props) {
+export default function VenueMap({ layout: layoutProp, tiers, selected, onSelect, saleOpen = true }: Props) {
   const uid = useId().replace(/:/g, "");
+  // Denah otomatis: bentuk dibangun dari kategori yang ada.
+  const isAuto = layoutProp.key === AUTO_KEY;
+  const layout = isAuto ? buildAutoLayout(tiers) : layoutProp;
+  const styleOf = (zone: ZoneDef) => zone.style ?? GROUPS.find((g) => g.key === zone.group)!;
 
-  // Grup zona yang benar-benar ada di layout ini
-  const layoutGroups = new Set(layout.zones.map((z) => z.group));
+  // Tiap ZONA adalah satu slot yang bisa diisi satu kategori. Zona satu grup
+  // (mis. sayap kiri & kanan) bisa diisi kategori berbeda.
+  const zoneTier = new Map<string, KategoriTiket>();
+  const used = new Set<number>();
+  const freeZone = (group?: string) =>
+    layout.zones.find((z) => !zoneTier.has(z.id) && (!group || z.group === group));
+  const place = (t: KategoriTiket, group?: string) => {
+    const z = freeZone(group);
+    if (!z) return false;
+    zoneTier.set(z.id, t);
+    used.add(t.id);
+    return true;
+  };
 
-  // 0) Kategori yang area-nya diatur admin (kolom `area`) mengklaim zonanya lebih dulu.
-  //    Area yang tidak ada di denah ini diperlakukan seperti kosong (jatuh ke langkah 1).
-  const groupTier = new Map<string, KategoriTiket>();
-  const auto: KategoriTiket[] = [];
-  for (const t of tiers) {
-    if (t.area && layoutGroups.has(t.area) && !groupTier.has(t.area)) groupTier.set(t.area, t);
-    else auto.push(t);
+  if (isAuto) {
+    for (const z of layout.zones) {
+      const t = tiers.find((x) => x.id === z.tierId);
+      if (t) { zoneTier.set(z.id, t); used.add(t.id); }
+    }
   }
-  // 1) Sisanya: tiap grup zona mengambil kategori pertama yang namanya cocok.
-  const leftovers: KategoriTiket[] = [];
-  for (const t of auto) {
+  // 0) Kategori yang area-nya diatur admin (kolom `area`) mengklaim zona grup itu lebih dulu.
+  for (const t of tiers) {
+    if (!isAuto && t.area) place(t, t.area);
+  }
+  // 1) Sisanya dicocokkan lewat kata kunci nama kelas.
+  for (const t of tiers) {
+    if (isAuto || used.has(t.id)) continue;
     const name = t.nama_kelas.toLowerCase();
     const g = GROUPS.find((x) => x.match.some((m) => name.includes(m)));
-    if (g && layoutGroups.has(g.key) && !groupTier.has(g.key)) groupTier.set(g.key, t);
-    else leftovers.push(t);
+    if (g) place(t, g.key);
   }
-  // 2) Sisanya mengisi zona yang masih kosong di layout ini.
-  for (const t of leftovers) {
-    const free = layout.fallbackOrder.find((k) => layoutGroups.has(k) && !groupTier.has(k));
-    if (free) groupTier.set(free, t);
+  // 2) Yang belum kebagian mengisi zona kosong: urut grup fallbackOrder, lalu zona mana pun yang kosong.
+  for (const t of tiers) {
+    if (isAuto || used.has(t.id)) continue;
+    let done = false;
+    for (const key of layout.fallbackOrder) {
+      if (place(t, key)) { done = true; break; }
+    }
+    if (!done) place(t);
   }
-  const onMapIds = new Set(Array.from(groupTier.values()).map((t) => t.id));
-  const offMap = tiers.filter((t) => !onMapIds.has(t.id));
+  // 3) Zona kembar yang masih kosong meniru kategori dari grup yang sama (sayap kiri = kanan).
+  for (const z of layout.zones) {
+    if (zoneTier.has(z.id)) continue;
+    const twin = layout.zones.find((o) => o.group === z.group && zoneTier.has(o.id));
+    if (twin) zoneTier.set(z.id, zoneTier.get(twin.id)!);
+  }
+  const offMap = tiers.filter((t) => !used.has(t.id));
+  // Legenda: satu entri per kategori unik, berwarna sesuai zonanya
+  const legendSeen = new Set<number>();
+  const legend = layout.zones.flatMap((z) => {
+    const t = zoneTier.get(z.id);
+    if (!t || legendSeen.has(t.id)) return [];
+    legendSeen.add(t.id);
+    return [{ g: styleOf(z), t }];
+  });
 
   return (
     <div>
@@ -167,8 +200,8 @@ export default function VenueMap({ layout, tiers, selected, onSelect, saleOpen =
 
         {/* Zona */}
         {layout.zones.map((zone) => {
-          const grp = GROUPS.find((g) => g.key === zone.group)!;
-          const tier = groupTier.get(zone.group);
+          const grp = { ...styleOf(zone), title: GROUPS.find((g) => g.key === zone.group)?.title ?? "" };
+          const tier = zoneTier.get(zone.id);
           const sisa = tier ? sisaOf(tier) : 0;
           const available = saleOpen && !!tier && sisa > 0;
           const qty = tier && selected?.id === tier.id ? selected.qty : 0;
@@ -177,12 +210,9 @@ export default function VenueMap({ layout, tiers, selected, onSelect, saleOpen =
           const status = !tier ? "Tidak dijual" : sisa === 0 ? "Habis" : !saleOpen ? "Ditutup" : `Sisa ${sisa}`;
           const price = tier ? formatRupiah(tier.harga) : "";
           const name = (tier?.nama_kelas ?? grp.title).toUpperCase();
-          const l = zone.label;
-          const ns = Math.min(l.ns, (l.ns * 11) / Math.max(11, name.length));
-
           const fill = tier ? grp.fill : "#E5E7EB";
           const textColor = tier ? grp.text : MUTED;
-          const sub = l.type === "line2" ? (price ? `${price} · ${status}` : status) : status;
+          const labels = [zone.label, ...(zone.moreLabels ?? [])];
 
           const activate = () => {
             if (tier && available) onSelect(tier);
@@ -221,32 +251,41 @@ export default function VenueMap({ layout, tiers, selected, onSelect, saleOpen =
               )}
               {!available && <path d={zone.d} fill={`url(#${uid}-hatch)`} pointerEvents="none" />}
 
-              <g
-                transform={`translate(${l.x} ${l.y})${l.rot ? ` rotate(${l.rot})` : ""}`}
-                textAnchor="middle"
-                fill={textColor}
-                pointerEvents="none"
-              >
-                <text fontSize={ns} fontWeight={800} letterSpacing={1}>
-                  {name}
-                </text>
-                {l.type === "line2" ? (
-                  <text y={l.py} fontSize={l.ps} className="hidden sm:inline">
-                    {sub}
-                  </text>
-                ) : (
-                  <>
-                    {price && (
-                      <text y={l.py} fontSize={l.ps} className="hidden sm:inline">
-                        {price}
-                      </text>
-                    )}
-                    <text y={price ? l.sy : l.py} fontSize={l.ss} className="hidden sm:inline">
-                      {sub}
+              {labels.map((l, li) => {
+                const ns = l.maxW
+                  ? Math.min(l.ns, l.maxW / (Math.max(1, name.length) * 0.78))
+                  : Math.min(l.ns, (l.ns * 11) / Math.max(11, name.length));
+                const sub = l.type === "line2" ? (price ? `${price} · ${status}` : status) : status;
+                return (
+                  <g
+                    key={li}
+                    transform={`translate(${l.x} ${l.y})${l.rot ? ` rotate(${l.rot})` : ""}`}
+                    textAnchor="middle"
+                    fill={textColor}
+                    pointerEvents="none"
+                  >
+                    <text fontSize={ns} fontWeight={800} letterSpacing={1}>
+                      {name}
                     </text>
-                  </>
-                )}
-              </g>
+                    {l.type === "line2" ? (
+                      <text y={l.py} fontSize={l.ps} className="hidden sm:inline">
+                        {sub}
+                      </text>
+                    ) : (
+                      <>
+                        {price && (
+                          <text y={l.py} fontSize={l.ps} className="hidden sm:inline">
+                            {price}
+                          </text>
+                        )}
+                        <text y={price ? l.sy : l.py} fontSize={l.ss} className="hidden sm:inline">
+                          {sub}
+                        </text>
+                      </>
+                    )}
+                  </g>
+                );
+              })}
             </g>
           );
         })}
@@ -263,7 +302,7 @@ export default function VenueMap({ layout, tiers, selected, onSelect, saleOpen =
 
         {/* Jumlah tiket yang dipilih */}
         {layout.zones.map((zone) => {
-          const tier = groupTier.get(zone.group);
+          const tier = zoneTier.get(zone.id);
           const qty = tier && selected?.id === tier.id ? selected.qty : 0;
           if (qty === 0) return null;
           return (
@@ -279,10 +318,10 @@ export default function VenueMap({ layout, tiers, selected, onSelect, saleOpen =
 
       {/* Legenda */}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-xs text-[#6B7280]">
-        {GROUPS.filter((g) => groupTier.has(g.key)).map((g) => (
-          <span key={g.key} className="inline-flex items-center gap-1.5">
+        {legend.map(({ g, t }) => (
+          <span key={t.id} className="inline-flex items-center gap-1.5">
             <i className="inline-block h-3 w-3" style={{ background: g.fill }} />
-            {groupTier.get(g.key)!.nama_kelas}
+            {t.nama_kelas}
           </span>
         ))}
         <span className="inline-flex items-center gap-1.5">
