@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarDays, ClipboardList, LayoutDashboard, LogOut, Menu, Music2, ScanLine, X } from "lucide-react";
+import { CalendarDays, ClipboardList, FileText, LayoutDashboard, LogOut, Menu, Music2, ScanLine, Wallet, X } from "lucide-react";
 
-type AdminSection = "artists" | "events" | "orders" | "scan";
+type AdminSection = "artists" | "events" | "orders" | "scan" | "loket-laporan" | "loket-shift";
 
 const navigation = [
   { label: "Ringkasan", href: "/admin", icon: LayoutDashboard },
@@ -13,6 +13,8 @@ const navigation = [
   { label: "Acara & Tiket", href: "/admin/events", icon: CalendarDays, section: "events" as const },
   { label: "Pesanan", href: "/admin/orders", icon: ClipboardList, section: "orders" as const },
   { label: "Pindai Tiket", href: "/admin/scan", icon: ScanLine, section: "scan" as const },
+  { label: "Laporan Loket", href: "/admin/loket/laporan", icon: FileText, section: "loket-laporan" as const },
+  { label: "Shift Kasir", href: "/admin/loket/shift", icon: Wallet, section: "loket-shift" as const },
 ];
 
 export default function AdminShell({
@@ -74,4 +76,4 @@ export default function AdminShell({
       </main>
     </div>
   );
-}
+}

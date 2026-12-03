@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Check, ChevronDown, CirclePlus, Edit3, ImagePlus, MapPin, Plus, Search, Ticket, Trash2, X } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
+import EventPetugasPanel from "@/components/admin/EventPetugasPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   deleteAdminEvent,
@@ -332,6 +333,7 @@ export default function AdminEvents() {
               </div> : <div className="px-4 py-12 text-center"><Ticket className="mx-auto text-[#8CA59A]" size={24} /><p className="mt-3 text-sm font-semibold">Belum ada kategori tiket</p><p className="mt-1 text-xs text-[#6B7280]">Tambahkan kelas dan kuota untuk acara ini.</p></div>}
             </div>
           ) : <div className="rounded-lg border border-dashed border-[#C9D2CD] bg-white px-5 py-12 text-center text-sm text-[#6B7280]">Pilih atau buat acara untuk mengelola tiket.</div>}
+          {selectedEvent && <EventPetugasPanel key={selectedEvent.id} eventId={selectedEvent.id} eventName={selectedEvent.nama_event} />}
         </section>
       </div>
 
@@ -370,4 +372,4 @@ export default function AdminEvents() {
       </div>}
     </AdminShell>
   );
-}
+}

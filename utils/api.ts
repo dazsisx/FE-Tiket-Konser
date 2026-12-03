@@ -130,6 +130,22 @@ export type PesananOffline = {
   no_telepon_pembeli: string | null;
   email_pembeli: string | null;
   dibuat_oleh: number | null;
+  /** tunai | midtrans. null/undefined = transaksi lama (dianggap tunai). */
+  metode_bayar?: MetodeBayarOffline | null;
+  /** Halaman bayar Midtrans (hanya saat menunggu pembayaran). */
+  payment_url?: string | null;
+  /** QR (data URL PNG) dari payment_url, dibuat backend; hanya saat menunggu pembayaran Midtrans. */
+  payment_qr?: string | null;
+  /** Pembatalan (void): status_bayar jadi "ditolak" dan dibatalkan_pada terisi. */
+  dibatalkan_oleh?: number | null;
+  dibatalkan_pada?: string | null;
+  alasan_batal?: string | null;
+  /** true = e-tiket terkirim, false = gagal kirim, null = tidak ada email. Hanya ada di respons transaksi/status. */
+  email_terkirim?: boolean | null;
+  /** true = permintaan yang sama diulang; backend mengembalikan transaksi yang sudah ada (tidak membuat baru). */
+  diulang?: boolean;
+  /** Hanya di respons pembatalan transaksi Midtrans yang sudah lunas: dana harus dikembalikan manual. */
+  perlu_refund_manual?: boolean;
   // Sequelize (underscored: true) mengirim createdAt; created_at dijaga sebagai cadangan.
   createdAt?: string;
   created_at?: string;
@@ -139,6 +155,10 @@ export type PesananOffline = {
   petugas?: { id: number; nama: string } | null;
 };
 
+export type MetodeBayarOffline = "tunai" | "midtrans";
+
+export type RekapMetode = { transaksi: number; tiket: number; pendapatan: number };
+
 /** GET /api/offline/dashboard */
 export type OfflineDashboard = {
   ringkasan: {
@@ -146,7 +166,11 @@ export type OfflineDashboard = {
     tiket_terjual_hari_ini: number;
     total_transaksi_offline: number;
     pendapatan_hari_ini: number;
+    dibatalkan_hari_ini: number;
+    menunggu_pembayaran: number;
   };
+  /** Rekap kas hari ini per metode (transaksi lunas saja). */
+  rekap_metode_hari_ini: Record<MetodeBayarOffline, RekapMetode>;
   transaksi_terbaru: PesananOffline[];
 };
 
@@ -293,11 +317,39 @@ export async function fetchOfflineDashboard(): Promise<OfflineDashboard> {
   return res.data;
 }
 
-/** GET /api/offline/pesanan?page&limit (limit maksimal 200 di backend) */
-export async function fetchOfflineOrdersPage(page = 1, limit = 200) {
-  return apiFetch<{ success: boolean; total: number; page: number; limit: number; data: PesananOffline[] }>(
-    `/offline/pesanan?page=${page}&limit=${limit}`
-  );
+export type OfflineOrderFilter = {
+  q?: string;
+  event_id?: number | string;
+  /** semua | lunas | pending | dibatalkan | kadaluarsa (void hanya muncul di "dibatalkan") */
+  status?: string;
+  metode?: MetodeBayarOffline | "";
+  /** YYYY-MM-DD, menurut WIB */
+  dari?: string;
+  sampai?: string;
+  /** Hanya berlaku untuk admin. */
+  petugas_id?: number | string;
+};
+
+/** Susun query string dari objek; nilai kosong/undefined dilewati. */
+function toQuery(params: Record<string, string | number | undefined | null>): string {
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && String(value) !== "") sp.set(key, String(value));
+  });
+  const text = sp.toString();
+  return text ? `?${text}` : "";
+}
+
+/** GET /api/offline/pesanan?page&limit&... — paging + filter dikerjakan server (limit maksimal 200). */
+export async function fetchOfflineOrdersPage(page = 1, limit = 200, filter: OfflineOrderFilter = {}) {
+  return apiFetch<{
+    success: boolean;
+    total: number;
+    page: number;
+    limit: number;
+    total_halaman?: number;
+    data: PesananOffline[];
+  }>(`/offline/pesanan${toQuery({ page, limit, ...filter })}`);
 }
 
 /** Ambil seluruh transaksi offline (semua halaman), urut terbaru dulu. */
@@ -323,19 +375,263 @@ export async function fetchOfflineOrder(id: number): Promise<PesananOffline> {
   return res.data;
 }
 
-/** POST /api/offline/pesanan — langsung tercatat lunas, stok dikurangi di backend. */
-export async function createOfflineOrder(payload: {
-  event_id: number;
-  kategori_tiket_id: number;
-  jumlah: number;
-  nama_pembeli: string;
-  no_telepon?: string;
-  email?: string;
-}): Promise<PesananOffline> {
+/**
+ * POST /api/offline/pesanan
+ * - tunai   : langsung lunas, tiket terbit.
+ * - midtrans: status "pending" + payment_qr; tiket terbit setelah pembeli membayar (lihat checkOfflineOrderStatus).
+ * `idempotencyKey` mencegah transaksi ganda kalau permintaan yang sama terkirim ulang.
+ */
+export async function createOfflineOrder(
+  payload: {
+    event_id: number;
+    kategori_tiket_id: number;
+    jumlah: number;
+    nama_pembeli: string;
+    no_telepon?: string;
+    email?: string;
+    metode_bayar?: MetodeBayarOffline;
+  },
+  idempotencyKey?: string
+): Promise<PesananOffline> {
   const res = await apiFetch<ApiDataResponse<PesananOffline>>("/offline/pesanan", {
     method: "POST",
     body: JSON.stringify(payload),
+    ...(idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : {}),
   });
+  return res.data;
+}
+
+/** GET /api/offline/pesanan/:id/status — cek status pembayaran Midtrans (backend menanyakan ke Midtrans). */
+export async function checkOfflineOrderStatus(id: number): Promise<PesananOffline> {
+  const res = await apiFetch<ApiItemResponse<PesananOffline>>(`/offline/pesanan/${id}/status`);
+  return res.data;
+}
+
+/** POST /api/offline/pesanan/:id/batal — void transaksi: stok kembali, tiket dibatalkan. */
+export async function cancelOfflineOrder(id: number, alasan: string): Promise<PesananOffline> {
+  const res = await apiFetch<ApiDataResponse<PesananOffline>>(`/offline/pesanan/${id}/batal`, {
+    method: "POST",
+    body: JSON.stringify({ alasan }),
+  });
+  return res.data;
+}
+
+/** GET /api/offline/event — event yang boleh dijual petugas ini (sesuai penugasan; admin: semua). */
+export async function fetchOfflineEvents(): Promise<EventItem[]> {
+  const res = await apiFetch<ApiListResponse<EventItem>>("/offline/event");
+  return res.data;
+}
+
+// ----- Laporan offline (agregasi di server) -----
+
+export type LaporanBaris = { transaksi: number; tiket: number; pendapatan: number };
+
+export type OfflineReportFilter = {
+  dari?: string;
+  sampai?: string;
+  event_id?: number | string;
+  /** Hanya admin; petugas otomatis dibatasi ke dirinya. */
+  petugas_id?: number | string;
+};
+
+/** GET /api/offline/laporan */
+export type OfflineReport = {
+  periode: { dari: string | null; sampai: string | null; zona: string };
+  filter: { event_id: number | null; petugas_id: number | null };
+  total: LaporanBaris;
+  per_metode: (LaporanBaris & { metode: MetodeBayarOffline })[];
+  per_event: (LaporanBaris & { event_id: number; nama_event: string })[];
+  per_kategori: (LaporanBaris & {
+    event_id: number;
+    nama_event: string;
+    kategori_tiket_id: number;
+    nama_kelas: string;
+  })[];
+  per_petugas: (LaporanBaris & { petugas_id: number | null; nama: string })[];
+  per_hari: (LaporanBaris & { tanggal: string })[];
+  /** Transaksi yang dibuat pada periode itu lalu dibatalkan (tidak masuk pendapatan). */
+  dibatalkan: LaporanBaris;
+};
+
+export async function fetchOfflineReport(filter: OfflineReportFilter = {}): Promise<OfflineReport> {
+  const res = await apiFetch<ApiItemResponse<OfflineReport>>(`/offline/laporan${toQuery({ ...filter })}`);
+  return res.data;
+}
+
+/** GET /api/offline/laporan/csv — unduh CSV dari server (hanya transaksi lunas). Mengembalikan blob + nama file. */
+export async function downloadOfflineReportCsv(
+  filter: OfflineReportFilter = {}
+): Promise<{ blob: Blob; filename: string }> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE_URL}/offline/laporan/csv${toQuery({ ...filter })}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || `Request gagal (status ${res.status})`);
+  }
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "laporan-penjualan-offline.csv";
+  return { blob: await res.blob(), filename };
+}
+
+// ----- Shift kasir -----
+
+export type ShiftRincian = {
+  tunai: {
+    transaksi: number;
+    tiket: number;
+    kas_awal: number;
+    /** Penjualan tunai yang dibuat selama shift (termasuk yang kemudian dibatalkan). */
+    penjualan: number;
+    pembatalan: { transaksi: number; nilai: number };
+    /** kas_awal + penjualan - pembatalan = uang yang seharusnya ada di laci. */
+    seharusnya: number;
+  };
+  midtrans: { transaksi: number; tiket: number; pendapatan: number; menunggu: number };
+};
+
+export type ShiftKasir = {
+  id: number;
+  user_id: number;
+  petugas: { id: number; nama: string } | null;
+  status: "terbuka" | "ditutup";
+  dibuka_pada: string;
+  ditutup_pada: string | null;
+  kas_awal: number;
+  kas_tunai_sistem: number | null;
+  kas_tunai_hitung: number | null;
+  /** hitung - sistem: negatif = uang kurang, positif = uang lebih. */
+  selisih: number | null;
+  catatan: string | null;
+  /** true = petugas tidak menghitung uang fisik; hitung = sistem dan selisih 0 diisi otomatis. */
+  hitung_otomatis: boolean;
+  rincian?: ShiftRincian;
+  perbedaan_hitung_ulang?: number;
+};
+
+export type ShiftListResponse = {
+  success: boolean;
+  total: number;
+  page: number;
+  limit: number;
+  total_halaman: number;
+  ringkasan: {
+    jumlah_shift: number;
+    shift_terbuka: number;
+    shift_berselisih: number;
+    shift_otomatis: number;
+    total_kurang: number;
+    total_lebih: number;
+  };
+  data: ShiftKasir[];
+};
+
+/** GET /api/offline/shift/saat-ini */
+export async function fetchCurrentShift(): Promise<{ shift: ShiftKasir | null; shift_wajib: boolean }> {
+  const res = await apiFetch<ApiItemResponse<{ shift: ShiftKasir | null; shift_wajib: boolean }>>(
+    "/offline/shift/saat-ini"
+  );
+  return res.data;
+}
+
+/** POST /api/offline/shift/buka */
+export async function openShift(kasAwal: number): Promise<ShiftKasir> {
+  const res = await apiFetch<ApiDataResponse<ShiftKasir>>("/offline/shift/buka", {
+    method: "POST",
+    body: JSON.stringify({ kas_awal: kasAwal }),
+  });
+  return res.data;
+}
+
+/** POST /api/offline/shift/:id/tutup — mengembalikan shift + pesan hasil (mis. selisih kurang/lebih). */
+export async function closeShift(
+  id: number,
+  body: { kas_tunai_hitung?: number; catatan?: string }
+): Promise<{ shift: ShiftKasir; message: string }> {
+  const res = await apiFetch<ApiDataResponse<ShiftKasir>>(`/offline/shift/${id}/tutup`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  return { shift: res.data, message: res.message };
+}
+
+/** GET /api/offline/shift — petugas: miliknya; admin: semua (user_id opsional). dari/sampai = tanggal dibuka (WIB). */
+export async function fetchShifts(
+  params: { page?: number; limit?: number; status?: "terbuka" | "ditutup" | ""; user_id?: number | string; dari?: string; sampai?: string } = {}
+): Promise<ShiftListResponse> {
+  return apiFetch<ShiftListResponse>(`/offline/shift${toQuery({ ...params })}`);
+}
+
+/** GET /api/offline/shift/:id — detail + rincian kas. */
+export async function fetchShiftDetail(id: number): Promise<ShiftKasir> {
+  const res = await apiFetch<ApiItemResponse<ShiftKasir>>(`/offline/shift/${id}`);
+  return res.data;
+}
+
+// ----- Penugasan petugas loket ke event (khusus admin) -----
+
+export type PetugasLoket = { id: number; nama: string; email: string };
+
+export type PenugasanEvent = {
+  event: { id: number; nama_event: string; tanggal: string; status: string };
+  petugas: {
+    user_id: number;
+    nama: string | null;
+    email: string | null;
+    role: string | null;
+    ditugaskan_oleh: string | null;
+    dibuat_pada: string;
+  }[];
+  mode_tanpa_petugas: "terbuka" | "tertutup";
+  /** true = belum ada petugas dan modenya "terbuka": semua petugas loket boleh menjual event ini. */
+  terbuka_untuk_semua: boolean;
+};
+
+/** GET /api/offline/petugas — semua akun admin_offline (pilihan penugasan). */
+export async function fetchPetugasLoket(): Promise<PetugasLoket[]> {
+  const res = await apiFetch<ApiListResponse<PetugasLoket>>("/offline/petugas");
+  return res.data;
+}
+
+/** GET /api/offline/penugasan — jumlah petugas per event. */
+export async function fetchPenugasanSummary(): Promise<{
+  mode_tanpa_petugas: "terbuka" | "tertutup";
+  data: { event_id: number; jumlah_petugas: number }[];
+}> {
+  return apiFetch("/offline/penugasan");
+}
+
+/** GET /api/offline/event/:id/petugas */
+export async function fetchEventPetugas(eventId: number): Promise<PenugasanEvent> {
+  const res = await apiFetch<ApiItemResponse<PenugasanEvent>>(`/offline/event/${eventId}/petugas`);
+  return res.data;
+}
+
+/** POST /api/offline/event/:id/petugas */
+export async function addEventPetugas(eventId: number, userId: number): Promise<PenugasanEvent> {
+  const res = await apiFetch<ApiDataResponse<PenugasanEvent>>(`/offline/event/${eventId}/petugas`, {
+    method: "POST",
+    body: JSON.stringify({ user_id: userId }),
+  });
+  return res.data;
+}
+
+/**
+ * DELETE /api/offline/event/:id/petugas/:userId
+ * Mencabut petugas TERAKHIR membuat event terbuka untuk semua petugas loket, jadi backend meminta konfirmasi
+ * (error dengan pesan "petugas terakhir"); kirim konfirmasi=true setelah admin menyetujui.
+ */
+export async function removeEventPetugas(
+  eventId: number,
+  userId: number,
+  konfirmasi = false
+): Promise<PenugasanEvent> {
+  const res = await apiFetch<ApiDataResponse<PenugasanEvent>>(
+    `/offline/event/${eventId}/petugas/${userId}${konfirmasi ? "?konfirmasi=1" : ""}`,
+    { method: "DELETE" }
+  );
   return res.data;
 }
 

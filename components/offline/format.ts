@@ -43,3 +43,28 @@ export function isEventOnSale(event: Pick<EventItem, "status" | "tanggal">, now:
 export function buyerName(order: PesananOffline): string {
   return order.nama_pembeli ?? order.user?.nama ?? "Pembeli";
 }
+
+/** Transaksi yang dibatalkan (void): status_bayar "ditolak" + dibatalkan_pada terisi. */
+export function isVoided(order: Pick<PesananOffline, "dibatalkan_pada">): boolean {
+  return Boolean(order.dibatalkan_pada);
+}
+
+/** Transaksi offline lama (sebelum ada metode bayar) semuanya tunai. */
+export function metodeOf(order: Pick<PesananOffline, "metode_bayar">): "tunai" | "midtrans" {
+  return order.metode_bayar === "midtrans" ? "midtrans" : "tunai";
+}
+
+export function metodeLabel(order: Pick<PesananOffline, "metode_bayar">): string {
+  return metodeOf(order) === "midtrans" ? "Midtrans" : "Tunai";
+}
+
+/** Label + warna status yang dipakai di riwayat & struk. Transaksi void tampil "Dibatalkan", bukan "Ditolak". */
+export function statusInfo(order: Pick<PesananOffline, "status_bayar" | "dibatalkan_pada">): { label: string; className: string } {
+  if (isVoided(order)) return { label: "Dibatalkan", className: "bg-red-50 text-red-700" };
+  switch (order.status_bayar) {
+    case "lunas": return { label: "Lunas", className: "bg-emerald-50 text-emerald-800" };
+    case "pending": return { label: "Menunggu bayar", className: "bg-amber-50 text-amber-800" };
+    case "kadaluarsa": return { label: "Kedaluwarsa", className: "bg-gray-100 text-gray-600" };
+    default: return { label: "Ditolak", className: "bg-red-50 text-red-700" };
+  }
+}

@@ -367,4 +367,4 @@ export default function VenueMap({ layout: layoutProp, tiers, selected, onSelect
       )}
     </div>
   );
-}
+}

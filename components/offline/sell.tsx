@@ -1,21 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Check, Minus, Plus, RefreshCw, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Banknote, Check, Minus, Plus, QrCode, RefreshCw, X } from "lucide-react";
 import OfflineShell from "./OfflineShell";
 import { areaLabel } from "@/components/ui/VenueMap";
+import PaymentWait from "./PaymentWait";
+import ShiftBanner from "./ShiftBanner";
 import Receipt from "./Receipt";
-import { MAX_TIKET } from "./config";
+import { MAX_TIKET, MIDTRANS_EXPIRY_MENIT } from "./config";
 import { isEventOnSale } from "./format";
 import { useOfflineGuard } from "./useOfflineGuard";
 import {
   createOfflineOrder,
-  fetchEvents,
+  fetchOfflineEvents,
   formatRupiah,
   formatTanggal,
   type EventItem,
+  type MetodeBayarOffline,
   type PesananOffline,
 } from "@/utils/api";
+
+/** Kunci unik per percobaan transaksi; backend memakainya agar kirim ulang tidak membuat transaksi ganda. */
+function newIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return `k${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+}
 
 const fieldClass =
   "h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm outline-none transition-all placeholder:text-[#9CA3AF] focus:border-[#0F766E] focus:shadow-[0_0_0_4px_rgba(15,118,110,0.12)]";
@@ -35,11 +44,16 @@ export default function OfflineSell() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<PesananOffline | null>(null);
+  const [metode, setMetode] = useState<MetodeBayarOffline>("tunai");
+  const [uangDiterima, setUangDiterima] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  // Payload yang sama (mis. diulang setelah koneksi putus) memakai kunci yang sama → tidak jadi transaksi ganda.
+  const attempt = useRef<{ signature: string; key: string } | null>(null);
 
   const loadEvents = useCallback(async () => {
     try {
-      const list = await fetchEvents();
-      // Hanya event berstatus "aktif" dan belum lewat hari acara yang bisa dijual (backend juga menolak selain itu).
+      const list = await fetchOfflineEvents();
+      // Backend sudah menyaring: hanya event yang ditugaskan ke petugas ini, aktif, dan belum lewat hari acara. Filter ini hanya pengaman tambahan.
       setEvents(list.filter((event) => isEventOnSale(event)));
       setError(null);
     } catch (err) {
@@ -61,6 +75,8 @@ export default function OfflineSell() {
   const maxQty = Math.min(MAX_TIKET, sisa);
   const jumlah = Math.min(qty, Math.max(maxQty, 1));
   const total = category ? Number(category.harga) * jumlah : 0;
+  const diterima = Number(uangDiterima.replace(/\D/g, "")) || 0;
+  const kembalian = diterima - total;
 
   function validate(): string | null {
     if (!event || !category) return "Pilih acara dan kategori tiket terlebih dahulu.";
@@ -69,6 +85,7 @@ export default function OfflineSell() {
     if (name.length < 2 || name.length > 100) return "Nama pembeli harus 2-100 karakter.";
     if (telepon.trim() && !/^[0-9+\-\s]{6,20}$/.test(telepon.trim())) return "Format nomor telepon tidak valid.";
     if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) return "Format email tidak valid.";
+    if (metode === "tunai" && diterima > 0 && diterima < total) return "Uang yang diterima kurang dari total bayar.";
     return null;
   }
 
@@ -83,14 +100,19 @@ export default function OfflineSell() {
     setSubmitting(true);
     setFormError(null);
     try {
-      const order = await createOfflineOrder({
+      const payload = {
         event_id: event.id,
         kategori_tiket_id: category.id,
         jumlah,
         nama_pembeli: nama.trim(),
+        metode_bayar: metode,
         ...(telepon.trim() ? { no_telepon: telepon.trim() } : {}),
         ...(email.trim() ? { email: email.trim() } : {}),
-      });
+      };
+      const signature = JSON.stringify(payload);
+      if (attempt.current?.signature !== signature) attempt.current = { signature, key: newIdempotencyKey() };
+      const order = await createOfflineOrder(payload, attempt.current.key);
+      attempt.current = null; // transaksi tercatat; percobaan berikutnya memakai kunci baru
       setResult(order);
       setConfirmOpen(false);
       void loadEvents(); // stok terbaru dari backend
@@ -103,7 +125,9 @@ export default function OfflineSell() {
     }
   }
 
-  function resetForm() {
+  function resetForm(message?: string) {
+    attempt.current = null;
+    setNotice(message ?? null);
     setResult(null);
     setEventId(null);
     setCategoryId(null);
@@ -111,7 +135,10 @@ export default function OfflineSell() {
     setNama("");
     setTelepon("");
     setEmail("");
+    setMetode("tunai");
+    setUangDiterima("");
     setFormError(null);
+    void loadEvents(); // stok terbaru
   }
 
   if (!user) return <main className="min-h-screen bg-[#F7FAF8]" />;
@@ -123,13 +150,21 @@ export default function OfflineSell() {
         {!result && <button type="button" onClick={() => { setLoading(true); void loadEvents(); }} className="flex w-fit items-center gap-2 rounded-lg border border-[#D8DEDA] bg-white px-3.5 py-2.5 text-sm font-semibold hover:bg-[#F4F8F6]"><RefreshCw size={16} /> Muat ulang stok</button>}
       </div>
 
+      {!result && <ShiftBanner />}
+
       {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 print:hidden">{error}</div>}
 
-      {result ? (
+      {notice && !result && <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 print:hidden">{notice}</div>}
+
+      {result && result.status_bayar === "pending" ? (
         <div className="mx-auto max-w-2xl">
-          <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 print:hidden"><Check size={16} /> Transaksi berhasil dicatat dan stok sudah diperbarui.</div>
+          <PaymentWait key={result.id} order={result} onPaid={(paid) => setResult(paid)} onNew={(message) => resetForm(message)} />
+        </div>
+      ) : result ? (
+        <div className="mx-auto max-w-2xl">
+          <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 print:hidden"><Check size={16} /> {result.diulang ? "Transaksi ini sudah tercatat sebelumnya, tidak dibuat ganda." : result.metode_bayar === "midtrans" ? "Pembayaran Midtrans diterima. Tiket sudah terbit." : "Transaksi berhasil dicatat dan stok sudah diperbarui."}</div>
           <Receipt order={result} />
-          <button type="button" onClick={resetForm} className="mt-5 flex h-[46px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-sm font-bold text-white shadow-[0_10px_28px_rgba(15,118,110,0.28)] hover:bg-[#0D9488] print:hidden">Transaksi baru</button>
+          <button type="button" onClick={() => resetForm()} className="mt-5 flex h-[46px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-sm font-bold text-white shadow-[0_10px_28px_rgba(15,118,110,0.28)] hover:bg-[#0D9488] print:hidden">Transaksi baru</button>
         </div>
       ) : (
         <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
@@ -186,8 +221,41 @@ export default function OfflineSell() {
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2"><label htmlFor="nama" className="mb-1.5 block text-sm font-semibold">Nama pembeli *</label><input id="nama" value={nama} maxLength={100} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" className={fieldClass} /></div>
                 <div><label htmlFor="telepon" className="mb-1.5 block text-sm font-semibold">No. telepon</label><input id="telepon" inputMode="tel" value={telepon} maxLength={20} onChange={(e) => setTelepon(e.target.value)} placeholder="Opsional" className={fieldClass} /></div>
-                <div><label htmlFor="email" className="mb-1.5 block text-sm font-semibold">Email</label><input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Opsional" className={fieldClass} /></div>
+                <div><label htmlFor="email" className="mb-1.5 block text-sm font-semibold">Email</label><input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Opsional — e-tiket dikirim ke sini" className={fieldClass} /></div>
               </div>
+            </section>
+
+            <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6">
+              <h3 className="font-bold">4. Metode pembayaran</h3>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Metode pembayaran">
+                {([
+                  { value: "tunai", title: "Tunai", desc: "Uang diterima kasir di loket.", icon: Banknote },
+                  { value: "midtrans", title: "Midtrans", desc: "QRIS, e-wallet, virtual account, kartu — pembeli membayar lewat HP.", icon: QrCode },
+                ] as const).map((option) => {
+                  const selected = metode === option.value;
+                  const Icon = option.icon;
+                  return (
+                    <button key={option.value} type="button" role="radio" aria-checked={selected} onClick={() => { setMetode(option.value); setFormError(null); }} className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${selected ? "border-[#0F766E] bg-[#ECFDF5]" : "border-[#E5E7EB] hover:border-[#0F766E]"}`}>
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#0F766E] shadow-sm"><Icon size={18} /></span>
+                      <span><span className="block text-sm font-bold">{option.title}</span><span className="mt-1 block text-xs text-[#6B7280]">{option.desc}</span></span>
+                    </button>
+                  );
+                })}
+              </div>
+              {metode === "tunai" && (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="uang" className="mb-1.5 block text-sm font-semibold">Uang diterima</label>
+                    <input id="uang" inputMode="numeric" value={uangDiterima ? diterima.toLocaleString("id-ID") : ""} onChange={(e) => setUangDiterima(e.target.value)} placeholder="Opsional — untuk hitung kembalian" className={fieldClass} />
+                  </div>
+                  <div className="flex items-end">
+                    {diterima > 0 && total > 0 && (
+                      <p className={`rounded-lg px-3 py-2.5 text-sm font-bold ${kembalian >= 0 ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{kembalian >= 0 ? `Kembalian ${formatRupiah(kembalian)}` : `Kurang ${formatRupiah(-kembalian)}`}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+              {metode === "midtrans" && <p className="mt-4 rounded-lg bg-[#F0F9FF] px-3 py-2.5 text-xs leading-relaxed text-[#0C4A6E]">Tiket baru terbit setelah pembayaran terkonfirmasi. QR berlaku {MIDTRANS_EXPIRY_MENIT} menit; stok ditahan selama itu.</p>}
             </section>
           </div>
 
@@ -201,6 +269,7 @@ export default function OfflineSell() {
                 <dt className="text-[#6B7280]">Harga</dt><dd className="text-right font-semibold">{formatRupiah(category.harga)}</dd>
                 <dt className="text-[#6B7280]">Jumlah</dt><dd className="text-right font-semibold">{jumlah} tiket</dd>
                 <dt className="text-[#6B7280]">Pembeli</dt><dd className="text-right font-semibold">{nama.trim() || "-"}</dd>
+                <dt className="text-[#6B7280]">Pembayaran</dt><dd className="text-right font-semibold">{metode === "midtrans" ? "Midtrans" : "Tunai"}</dd>
               </dl>
             ) : <p className="mt-4 text-sm text-[#9CA3AF]">Belum ada tiket yang dipilih.</p>}
             <div className="mt-5 flex items-center justify-between border-t border-[#EEF0EF] pt-4"><span className="text-sm font-semibold">Total bayar</span><span className="text-2xl font-bold text-[#0F766E]">{formatRupiah(total)}</span></div>
@@ -216,10 +285,14 @@ export default function OfflineSell() {
             <div className="flex items-start justify-between"><h3 id="konfirmasi-judul" className="text-lg font-bold">Konfirmasi transaksi</h3><button type="button" aria-label="Tutup" disabled={submitting} onClick={() => setConfirmOpen(false)}><X size={20} /></button></div>
             <p className="mt-3 text-sm text-[#6B7280]">{jumlah} tiket {category.nama_kelas} · {event.nama_event} untuk <span className="font-semibold text-[#1F2937]">{nama.trim()}</span>.</p>
             <p className="mt-4 text-3xl font-bold text-[#0F766E]">{formatRupiah(total)}</p>
-            <p className="mt-3 rounded-lg bg-[#FFFBEB] px-3 py-2.5 text-xs leading-relaxed text-[#92400E]">Transaksi langsung dicatat <strong>lunas</strong> dan stok berkurang. Pastikan pembayaran sudah diterima dari pembeli.</p>
+            {metode === "tunai" ? (
+              <p className="mt-3 rounded-lg bg-[#FFFBEB] px-3 py-2.5 text-xs leading-relaxed text-[#92400E]">Transaksi langsung dicatat <strong>lunas</strong> dan stok berkurang. Pastikan uang tunai sudah diterima dari pembeli.{diterima >= total && diterima > 0 ? ` Kembalian ${formatRupiah(kembalian)}.` : ""}</p>
+            ) : (
+              <p className="mt-3 rounded-lg bg-[#F0F9FF] px-3 py-2.5 text-xs leading-relaxed text-[#0C4A6E]">Akan dibuat <strong>QR pembayaran Midtrans</strong>. Stok ditahan {MIDTRANS_EXPIRY_MENIT} menit dan tiket terbit setelah pembeli membayar.</p>
+            )}
             <div className="mt-5 flex gap-3">
               <button type="button" disabled={submitting} onClick={() => setConfirmOpen(false)} className="h-[46px] flex-1 rounded-xl border border-[#D8DEDA] text-sm font-bold hover:bg-[#F4F8F6] disabled:opacity-50">Batal</button>
-              <button type="button" disabled={submitting} onClick={() => void submit()} className="h-[46px] flex-1 rounded-xl bg-[#0F766E] text-sm font-bold text-white hover:bg-[#0D9488] disabled:opacity-60">{submitting ? "Memproses..." : "Pembayaran diterima"}</button>
+              <button type="button" disabled={submitting} onClick={() => void submit()} className="h-[46px] flex-1 rounded-xl bg-[#0F766E] text-sm font-bold text-white hover:bg-[#0D9488] disabled:opacity-60">{submitting ? "Memproses..." : metode === "tunai" ? "Pembayaran diterima" : "Buat QR pembayaran"}</button>
             </div>
           </div>
         </div>

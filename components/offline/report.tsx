@@ -1,12 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import OfflineShell from "./OfflineShell";
 import { useOfflineGuard } from "./useOfflineGuard";
-import { useOfflineOrders } from "./useOfflineOrders";
-import { buyerName, formatDateTime, orderDate, wibDateKey } from "./format";
-import { formatRupiah, type PesananOffline } from "@/utils/api";
+import { wibDateKey } from "./format";
+import {
+  downloadOfflineReportCsv,
+  fetchOfflineReport,
+  fetchPetugasLoket,
+  formatRupiah,
+  type OfflineReport as OfflineReportData,
+  type PetugasLoket,
+} from "@/utils/api";
 
 type Row = { key: string; label: string; sub?: string; transaksi: number; tiket: number; pendapatan: number };
 
@@ -14,41 +20,6 @@ function addDays(key: string, days: number): string {
   const d = new Date(`${key}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
-}
-
-function group(orders: PesananOffline[], keyOf: (o: PesananOffline) => { key: string; label: string; sub?: string }): Row[] {
-  const map = new Map<string, Row>();
-  for (const order of orders) {
-    const { key, label, sub } = keyOf(order);
-    const row = map.get(key) ?? { key, label, sub, transaksi: 0, tiket: 0, pendapatan: 0 };
-    row.transaksi += 1;
-    row.tiket += order.jumlah;
-    row.pendapatan += Number(order.total_harga);
-    map.set(key, row);
-  }
-  return Array.from(map.values());
-}
-
-function csvCell(value: string | number): string {
-  const text = String(value);
-  // Awali sel berbahaya dengan apostrof agar tidak dibaca sebagai rumus oleh Excel.
-  const safe = /^[=+\-@]/.test(text) && Number.isNaN(Number(text)) ? `'${text}` : text;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
-function downloadCsv(orders: PesananOffline[]) {
-  const header = ["No", "Waktu", "Kode tiket", "Pembeli", "Telepon", "Email", "Acara", "Kategori", "Jumlah", "Total", "Status", "Petugas"];
-  const lines = orders.map((o) => [
-    o.id, formatDateTime(orderDate(o)), o.kode_tiket ?? "", buyerName(o), o.no_telepon_pembeli ?? "", o.email_pembeli ?? "",
-    o.event?.nama_event ?? "", o.kategori_tiket?.nama_kelas ?? "", o.jumlah, Number(o.total_harga), o.status_bayar, o.petugas?.nama ?? "",
-  ].map(csvCell).join(","));
-  const blob = new Blob(["﻿" + [header.map(csvCell).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `laporan-penjualan-offline-${wibDateKey(new Date().toISOString())}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 const filterInput = "h-10 rounded-lg border border-[#D8DEDA] bg-white px-3 text-sm outline-none focus:border-[#0F766E]";
@@ -78,50 +49,113 @@ function RecapTable({ title, rows, firstHeader }: { title: string; rows: Row[]; 
   );
 }
 
-export default function OfflineReport() {
-  const { user, ready, logout } = useOfflineGuard();
-  const { orders, loading, error, reload } = useOfflineOrders(ready);
+/**
+ * Isi halaman laporan penjualan offline. Semua angka dihitung di server (GET /api/offline/laporan) dengan
+ * hari dipotong menurut WIB; komponen ini hanya menampilkan. Dipakai portal petugas (admin=false, otomatis
+ * hanya miliknya) dan halaman admin (admin=true, bisa memfilter petugas dan melihat rekap per petugas).
+ */
+export function OfflineReportView({ admin = false }: { admin?: boolean }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [eventId, setEventId] = useState("");
+  const [petugasId, setPetugasId] = useState("");
+  const [report, setReport] = useState<OfflineReportData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  // Pilihan acara dikumpulkan dari rekap per acara yang pernah diterima, jadi tidak perlu endpoint tambahan.
+  const [eventOptions, setEventOptions] = useState<Map<number, string>>(new Map());
+  const [petugasOptions, setPetugasOptions] = useState<PetugasLoket[]>([]);
+  const requestSeq = useRef(0);
 
-  // Hanya transaksi lunas yang dihitung sebagai penjualan.
-  const filtered = useMemo(() => orders.filter((order) => {
-    if (order.status_bayar !== "lunas") return false;
-    const day = wibDateKey(orderDate(order));
-    if (from && (!day || day < from)) return false;
-    if (to && (!day || day > to)) return false;
-    return true;
-  }), [orders, from, to]);
+  const filter = useMemo(
+    () => ({
+      dari: from || undefined,
+      sampai: to || undefined,
+      event_id: eventId || undefined,
+      petugas_id: admin ? petugasId || undefined : undefined,
+    }),
+    [from, to, eventId, petugasId, admin]
+  );
 
-  const totals = useMemo(() => ({
-    transaksi: filtered.length,
-    tiket: filtered.reduce((t, o) => t + o.jumlah, 0),
-    pendapatan: filtered.reduce((t, o) => t + Number(o.total_harga), 0),
-  }), [filtered]);
+  const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
+    setLoading(true);
+    try {
+      const data = await fetchOfflineReport(filter);
+      if (seq !== requestSeq.current) return; // jawaban usang dari filter sebelumnya
+      setReport(data);
+      setEventOptions((prev) => {
+        const next = new Map(prev);
+        data.per_event.forEach((event) => next.set(event.event_id, event.nama_event));
+        return next;
+      });
+      setError(null);
+    } catch (err) {
+      if (seq === requestSeq.current) setError(err instanceof Error ? err.message : "Laporan gagal dimuat.");
+    } finally {
+      if (seq === requestSeq.current) setLoading(false);
+    }
+  }, [filter]);
 
-  const perKategori = useMemo(() => group(filtered, (o) => ({
-    key: `${o.event_id}-${o.kategori_tiket_id}`,
-    label: o.event?.nama_event ?? "Acara",
-    sub: o.kategori_tiket?.nama_kelas ?? "Kategori",
-  })).sort((a, b) => b.pendapatan - a.pendapatan), [filtered]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  const perHari = useMemo(() => group(filtered, (o) => {
-    const key = wibDateKey(orderDate(o)) || "-";
-    return { key, label: key };
-  }).sort((a, b) => b.key.localeCompare(a.key)), [filtered]);
+  useEffect(() => {
+    if (!admin) return;
+    fetchPetugasLoket().then(setPetugasOptions).catch(() => setPetugasOptions([]));
+  }, [admin]);
 
-  if (!user) return <main className="min-h-screen bg-[#F7FAF8]" />;
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const { blob, filename } = await downloadOfflineReportCsv(filter);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "CSV gagal diunduh.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const perMetode: Row[] = (report?.per_metode ?? []).map((row) => ({
+    key: row.metode,
+    label: row.metode === "tunai" ? "Tunai" : "Midtrans",
+    sub: row.metode === "tunai" ? "Setor ke kas" : "Masuk lewat Midtrans",
+    ...row,
+  }));
+  const perKategori: Row[] = (report?.per_kategori ?? []).map((row) => ({
+    key: `${row.event_id}-${row.kategori_tiket_id}`,
+    label: row.nama_event,
+    sub: row.nama_kelas,
+    ...row,
+  }));
+  const perHari: Row[] = (report?.per_hari ?? []).map((row) => ({ key: row.tanggal, label: row.tanggal, ...row }));
+  const perPetugas: Row[] = (report?.per_petugas ?? []).map((row) => ({
+    key: String(row.petugas_id ?? "-"),
+    label: row.nama,
+    ...row,
+  }));
 
   const today = wibDateKey(new Date().toISOString());
   const preset = (start: string, end: string) => { setFrom(start); setTo(end); };
+  const totals = report?.total ?? { transaksi: 0, tiket: 0, pendapatan: 0 };
+  const dibatalkan = report?.dibatalkan;
 
   return (
-    <OfflineShell active="laporan" userName={user.nama} onLogout={logout}>
+    <>
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">LAPORAN</p><h2 className="mt-1 text-3xl font-bold tracking-tight">Laporan Penjualan Offline</h2><p className="mt-2 text-sm text-[#6B7280]">Rekap penjualan di loket, terpisah dari pesanan online.</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">LAPORAN</p><h2 className="mt-1 text-3xl font-bold tracking-tight">Laporan Penjualan Offline</h2><p className="mt-2 text-sm text-[#6B7280]">{admin ? "Rekap penjualan loket semua petugas, terpisah dari pesanan online." : "Rekap penjualan Anda di loket, terpisah dari pesanan online."}</p></div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => void reload()} className="flex items-center gap-2 rounded-lg border border-[#D8DEDA] bg-white px-3.5 py-2.5 text-sm font-semibold hover:bg-[#F4F8F6]"><RefreshCw size={16} /> Muat ulang</button>
-          <button type="button" disabled={!filtered.length} onClick={() => downloadCsv(filtered)} className="flex items-center gap-2 rounded-lg bg-[#0F766E] px-3.5 py-2.5 text-sm font-bold text-white hover:bg-[#0D625B] disabled:opacity-50"><Download size={16} /> Unduh CSV</button>
+          <button type="button" onClick={() => void load()} className="flex items-center gap-2 rounded-lg border border-[#D8DEDA] bg-white px-3.5 py-2.5 text-sm font-semibold hover:bg-[#F4F8F6]"><RefreshCw size={16} /> Muat ulang</button>
+          <button type="button" disabled={exporting || loading || !totals.transaksi} onClick={() => void handleExport()} className="flex items-center gap-2 rounded-lg bg-[#0F766E] px-3.5 py-2.5 text-sm font-bold text-white hover:bg-[#0D625B] disabled:opacity-50"><Download size={16} /> {exporting ? "Menyiapkan..." : "Unduh CSV"}</button>
         </div>
       </div>
 
@@ -134,21 +168,44 @@ export default function OfflineReport() {
         <button type="button" onClick={() => preset(today, today)} className="h-10 rounded-lg border border-[#D8DEDA] bg-white px-3 text-xs font-bold hover:bg-[#F4F8F6]">Hari ini</button>
         <button type="button" onClick={() => preset(addDays(today, -6), today)} className="h-10 rounded-lg border border-[#D8DEDA] bg-white px-3 text-xs font-bold hover:bg-[#F4F8F6]">7 hari</button>
         <button type="button" onClick={() => preset("", "")} className="h-10 rounded-lg border border-[#D8DEDA] bg-white px-3 text-xs font-bold hover:bg-[#F4F8F6]">Semua</button>
+        <select aria-label="Filter acara" value={eventId} onChange={(e) => setEventId(e.target.value)} className={`${filterInput} max-w-[220px]`}>
+          <option value="">Semua acara</option>
+          {Array.from(eventOptions.entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
+        {admin && (
+          <select aria-label="Filter petugas" value={petugasId} onChange={(e) => setPetugasId(e.target.value)} className={`${filterInput} max-w-[200px]`}>
+            <option value="">Semua petugas</option>
+            {petugasOptions.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
+          </select>
+        )}
       </div>
 
-      {loading ? <div className="grid gap-3 sm:grid-cols-3">{[1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-lg bg-white" />)}</div> : (
-        <>
+      {loading && !report ? <div className="grid gap-3 sm:grid-cols-3">{[1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-lg bg-white" />)}</div> : report && (
+        <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={loading}>
           <div className="mb-6 grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-[#E5E7EB] bg-white p-4"><p className="text-xs font-semibold text-[#6B7280]">Transaksi</p><p className="mt-2 text-2xl font-bold">{totals.transaksi.toLocaleString("id-ID")}</p></div>
             <div className="rounded-lg border border-[#E5E7EB] bg-white p-4"><p className="text-xs font-semibold text-[#6B7280]">Tiket terjual</p><p className="mt-2 text-2xl font-bold">{totals.tiket.toLocaleString("id-ID")}</p></div>
             <div className="rounded-lg border border-[#E5E7EB] bg-white p-4"><p className="text-xs font-semibold text-[#6B7280]">Pendapatan</p><p className="mt-2 text-2xl font-bold text-[#0F766E]">{formatRupiah(totals.pendapatan)}</p></div>
           </div>
+          {dibatalkan && dibatalkan.transaksi > 0 && <p className="mb-4 text-xs text-[#6B7280]">{dibatalkan.transaksi.toLocaleString("id-ID")} transaksi (senilai {formatRupiah(dibatalkan.pendapatan)}) dibuat pada periode ini lalu dibatalkan, dan tidak dihitung sebagai penjualan.</p>}
+          <div className="mb-6"><RecapTable title="Rekap kas per metode pembayaran" firstHeader="Metode" rows={perMetode} /></div>
           <div className="grid gap-6 xl:grid-cols-2">
             <RecapTable title="Rekap per acara & kategori" firstHeader="Acara / kategori" rows={perKategori} />
             <RecapTable title="Rekap harian (WIB)" firstHeader="Tanggal" rows={perHari} />
           </div>
-        </>
+          {admin && <div className="mt-6"><RecapTable title="Rekap per petugas" firstHeader="Petugas" rows={perPetugas} /></div>}
+        </div>
       )}
+    </>
+  );
+}
+
+export default function OfflineReport() {
+  const { user, ready, logout } = useOfflineGuard();
+  if (!ready || !user) return <main className="min-h-screen bg-[#F7FAF8]" />;
+  return (
+    <OfflineShell active="laporan" userName={user.nama} onLogout={logout}>
+      <OfflineReportView />
     </OfflineShell>
   );
 }
