@@ -210,7 +210,7 @@ function Banner({ events }: { events: EventItem[] }) {
 
   return (
     <div
-      className={`relative h-[380px] w-full overflow-hidden bg-[#1F2937] sm:h-[440px] lg:h-[500px] ${paused ? styles.paused : ""}`}
+      className={`relative h-[calc(100svh-105px)] max-h-[900px] min-h-[440px] w-full overflow-hidden bg-[#1F2937] ${paused ? styles.paused : ""}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -461,7 +461,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
     : filtered.filter((e) => !topIds.has(e.id)).slice(0, 8);
 
   return (
-    <section className={`${display.variable} ${styles.root} bg-[#FFFBF5] pt-24 pb-24 sm:pt-28`}>
+    <section className={`${display.variable} ${styles.root} bg-[#FFFBF5] pt-[65px] pb-24`}>
       <div className={styles.grain} aria-hidden="true" />
       <h1 className="sr-only">Tiket konser dan acara musik</h1>
 
@@ -470,7 +470,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
         {banners.length > 0 ? (
           <Banner events={banners} />
         ) : (
-          <div className="flex h-[380px] items-center justify-center bg-[#1F2937] sm:h-[440px] lg:h-[500px]">
+          <div className="flex h-[calc(100svh-105px)] max-h-[900px] min-h-[440px] items-center justify-center bg-[#1F2937]">
             <p className="text-sm font-medium text-white/60">Belum ada event tersedia</p>
           </div>
         )}
@@ -580,7 +580,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
                   ))}
                 </div>
 
-                                <Reveal index={2}>
+                <Reveal index={2}>
                   <div className="lg:sticky lg:top-28">
                     <PromoTiket events={filtered} href={withKota("/kategori/semua")} />
                   </div>

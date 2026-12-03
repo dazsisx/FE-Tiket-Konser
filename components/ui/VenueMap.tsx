@@ -149,14 +149,6 @@ export default function VenueMap({ layout: layoutProp, tiers, selected, onSelect
     if (twin) zoneTier.set(z.id, zoneTier.get(twin.id)!);
   }
   const offMap = tiers.filter((t) => !used.has(t.id));
-  // Legenda: satu entri per kategori unik, berwarna sesuai zonanya
-  const legendSeen = new Set<number>();
-  const legend = layout.zones.flatMap((z) => {
-    const t = zoneTier.get(z.id);
-    if (!t || legendSeen.has(t.id)) return [];
-    legendSeen.add(t.id);
-    return [{ g: styleOf(z), t }];
-  });
 
   return (
     <div>
@@ -316,31 +308,6 @@ export default function VenueMap({ layout: layoutProp, tiers, selected, onSelect
         })}
       </svg>
 
-      {/* Legenda */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-xs text-[#6B7280]">
-        {legend.map(({ g, t }) => (
-          <span key={t.id} className="inline-flex items-center gap-1.5">
-            <i className="inline-block h-3 w-3" style={{ background: g.fill }} />
-            {t.nama_kelas}
-          </span>
-        ))}
-        <span className="inline-flex items-center gap-1.5">
-          <i className="inline-block h-3 w-3 border-2 border-[#1F2937]" />
-          Dipilih
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <i
-            className="inline-block h-3 w-3 border border-[#9CA3AF]"
-            style={{ background: "repeating-linear-gradient(45deg,#9CA3AF 0 2px,transparent 2px 5px)" }}
-          />
-          Habis / tidak dijual
-        </span>
-      </div>
-
-      <p className="mt-2 px-1 text-xs text-[#9CA3AF]">
-        Klik zona untuk memilih kategori. Atur jumlah tiket di Detail Pemesanan.
-      </p>
-
       {offMap.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
           <span className="text-xs text-[#6B7280]">Kategori lain:</span>
@@ -367,4 +334,4 @@ export default function VenueMap({ layout: layoutProp, tiers, selected, onSelect
       )}
     </div>
   );
-}
+}

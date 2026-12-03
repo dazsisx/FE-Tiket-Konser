@@ -19,9 +19,10 @@ import styles from "./checkout.module.css";
 
 /**
  * Checkout. Logika (wajib login, hanya role pelanggan, validasi query,
- * cek kuota, createOrder -> redirect Midtrans) tidak berubah dari versi
- * sebelumnya; hanya tampilan yang disamakan dengan landing, halaman
- * kategori, detail event, dan pilih tiket.
+ * cek kuota, createOrder -> halaman status pesanan tempat pembayaran Midtrans
+ * ditampilkan langsung) tidak berubah dari versi sebelumnya; hanya
+ * tampilan yang disamakan dengan landing, halaman kategori, detail event,
+ * dan pilih tiket.
  */
 
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -229,8 +230,9 @@ function CheckoutContent() {
         jumlah,
       });
       if (!order.payment_url) throw new Error("Sesi pembayaran belum tersedia. Silakan coba lagi.");
-      // isSubmitting sengaja dibiarkan true agar pesanan tidak dibuat dua kali saat berpindah ke Midtrans.
-      window.location.assign(order.payment_url);
+      // isSubmitting sengaja dibiarkan true agar pesanan tidak dibuat dua kali saat berpindah halaman.
+      // Pembayaran Midtrans ditampilkan langsung di halaman status pesanan (tanpa pindah ke situs Midtrans).
+      router.push(`/pembelian/sukses?order=${order.id}`);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Pesanan gagal dibuat.");
       setIsSubmitting(false);
@@ -349,9 +351,9 @@ function CheckoutContent() {
                   <p className={styles.payInfo}>
                     <Info size={16} className={styles.payIcon} aria-hidden="true" />
                     <span>
-                      Setelah menekan <strong>Buat Pesanan</strong>, kamu akan diarahkan ke halaman
-                      pembayaran Midtrans. E-ticket (QR) terbit otomatis setelah pembayaran berhasil
-                      dikonfirmasi.
+                      Setelah menekan <strong>Buat Pesanan</strong>, pilih metode pembayaran (QRIS,
+                      e-wallet, virtual account, atau kartu) di halaman berikutnya. E-ticket (QR) terbit
+                      otomatis setelah pembayaran berhasil dikonfirmasi.
                     </span>
                   </p>
                 </Card>

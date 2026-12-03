@@ -22,9 +22,12 @@ import {
   Mail,
   Phone,
   Ticket,
+  CreditCard,
   X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import SnapEmbed, { parseSnapUrl } from "@/components/offline/SnapEmbed";
+import { MIDTRANS_CLIENT_KEY, POLL_INTERVAL_MS } from "@/components/offline/config";
 import {
   fetchMyOrder,
   formatJam,
@@ -40,6 +43,8 @@ import styles from "./sukses.module.css";
  * Status pesanan. Logika (muat pesanan, salin kode, unggah bukti, QR per
  * tiket, periksa status) tidak berubah dari versi sebelumnya; hanya
  * tampilan yang disamakan dengan landing, kategori, pilih tiket, dan checkout.
+ * BARU: pembayaran Midtrans tampil langsung di halaman ini (Snap embed, kolom kanan)
+ * dan status pesanan dipantau otomatis sampai lunas.
  */
 
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -147,6 +152,7 @@ function SuksesContent() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [snapFailed, setSnapFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!orderId) {
@@ -172,6 +178,24 @@ function SuksesContent() {
     }
     void load();
   }, [authLoading, user, router, load]);
+
+  // Muat ulang pesanan secara diam-diam (tanpa skeleton/pesan error) untuk memantau pembayaran.
+  const pollOrder = useCallback(async () => {
+    if (!orderId) return;
+    try {
+      setOrder(await fetchMyOrder(orderId));
+    } catch {
+      // gangguan sesaat diabaikan; dicoba lagi di putaran berikutnya
+    }
+  }, [orderId]);
+
+  // Selama menunggu pembayaran Midtrans, cek status pesanan berkala; begitu lunas halaman berubah sendiri.
+  const waitingPayment = order?.status_bayar === "pending" && !order.bukti_bayar && Boolean(order.payment_url);
+  useEffect(() => {
+    if (!waitingPayment) return;
+    const timer = window.setInterval(() => void pollOrder(), POLL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [waitingPayment, pollOrder]);
 
   const handleCopy = async (text: string) => {
     try {
@@ -264,6 +288,9 @@ function SuksesContent() {
   ];
 
   const refreshIcon = <RefreshCw size={15} aria-hidden="true" />;
+
+  // Panel metode pembayaran Midtrans yang tampil langsung di halaman ini (null = pakai tautan ke halaman Midtrans).
+  const snapUrl = MIDTRANS_CLIENT_KEY && !snapFailed ? parseSnapUrl(order.payment_url) : null;
 
   return (
     <Shell>
@@ -470,8 +497,25 @@ function SuksesContent() {
               </section>
             </div>
 
-            {/* ===== kanan: kode booking + aksi sesuai status ===== */}
-            <aside className="order-1 min-w-0 lg:order-2" aria-label="Kode booking dan aksi">
+            {/* ===== kanan: panel pembayaran + kode booking + aksi sesuai status ===== */}
+            <aside className="order-1 min-w-0 space-y-5 lg:order-2" aria-label="Pembayaran dan kode booking">
+              {/* Panel metode pembayaran Midtrans (hanya saat belum bayar) */}
+              {stage === "bayar" && snapUrl && (
+                <section className={`${styles.card} ${styles.in}`} style={n(0)} aria-label="Pembayaran">
+                  <header className={styles.cardHead}>
+                    <span className={styles.cardIcon} aria-hidden="true">
+                      <CreditCard size={16} />
+                    </span>
+                    <h2 className={`${styles.display} ${styles.cardTitle}`}>Pilih metode pembayaran</h2>
+                  </header>
+                  <SnapEmbed
+                    snapUrl={snapUrl}
+                    onActivity={() => void pollOrder()}
+                    onFailed={() => setSnapFailed(true)}
+                  />
+                </section>
+              )}
+
               <div className={styles.summary}>
                 <div className={styles.sumTop}>
                   <div className="min-w-0">
@@ -491,19 +535,31 @@ function SuksesContent() {
                 </div>
                 <div className={styles.perf} aria-hidden="true" />
                 <div className={styles.sumBottom}>
-                  {/* --- Belum bayar: lanjut ke Midtrans --- */}
+                  {/* --- Belum bayar: bayar lewat panel Midtrans (atau tautan bila panel tidak tersedia) --- */}
                   {stage === "bayar" && order.payment_url && (
                     <>
                       <p className={styles.note}>
                         <Info size={16} aria-hidden="true" />
                         <span>
-                          Selesaikan pembayaran sebesar <strong>{formatRupiah(order.total_harga)}</strong> melalui
-                          halaman pembayaran Midtrans. Tiket akan aktif otomatis setelah pembayaran terkonfirmasi.
+                          {snapUrl ? (
+                            <>
+                              Pilih metode pembayaran di panel di atas untuk membayar{" "}
+                              <strong>{formatRupiah(order.total_harga)}</strong>. Tiket akan aktif otomatis setelah
+                              pembayaran terkonfirmasi.
+                            </>
+                          ) : (
+                            <>
+                              Selesaikan pembayaran sebesar <strong>{formatRupiah(order.total_harga)}</strong> melalui
+                              halaman pembayaran Midtrans. Tiket akan aktif otomatis setelah pembayaran terkonfirmasi.
+                            </>
+                          )}
                         </span>
                       </p>
-                      <a href={order.payment_url} className={styles.go}>
-                        Lanjutkan Pembayaran
-                      </a>
+                      {!snapUrl && (
+                        <a href={order.payment_url} className={styles.go}>
+                          Lanjutkan Pembayaran
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => void handleRefresh()}
