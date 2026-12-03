@@ -55,19 +55,35 @@
 .back:hover { background: #fff; color: var(--ink); border-color: #fff; }
 .back:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
-.posterWrap { position: relative; }
-.poster {
+/* poster sebagai latar hero */
+.heroPoster {
   position: relative;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 16 / 9;
+  margin: 0 1rem 1.25rem;
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   background: #2b3645;
   box-shadow: 0 30px 50px -28px rgba(0, 0, 0, 0.8);
 }
-/* sobekan kecil di sisi poster, isyarat tiket */
-.poster::before, .poster::after { content: ""; position: absolute; top: 64%; z-index: 2; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--ink); }
-.poster::before { left: -0.55rem; }
-.poster::after { right: -0.55rem; }
+.heroPoster img { object-position: 70% 50%; }
+.heroPosterPortrait img { object-fit: contain !important; object-position: right center; }
+.heroPoster .chipDate { left: auto; right: 0.9rem; }
+@media (min-width: 1024px) {
+  .heroPoster {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 68%;
+    margin: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
+  }
+}
+.heroBody { display: grid; gap: 1.25rem; margin-top: 1.75rem; }
+@media (min-width: 1024px) { .heroBody { max-width: 34rem; margin-top: 2.5rem; padding-bottom: 1rem; } }
 .posterEmpty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1.5rem; text-align: center; font-size: 2.4rem; font-weight: 900; line-height: 0.95; color: rgba(255, 255, 255, 0.55); }
 
 .chipDate { position: absolute; left: 0.9rem; top: 0.9rem; z-index: 3; display: flex; flex-direction: column; align-items: center; min-width: 3.4rem; padding: 0.4rem 0.6rem 0.45rem; border-radius: 0.55rem; background: var(--gold); color: var(--ink); line-height: 1; }
@@ -78,15 +94,25 @@
 .kicker::after { content: ""; width: 2.75rem; height: 1.5px; background: currentColor; }
 .kicker:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-.title { margin: 0.7rem 0 0; font-size: clamp(2.6rem, 7vw, 5.5rem); font-weight: 900; line-height: 0.9; letter-spacing: 0.005em; color: #fff; overflow-wrap: break-word; }
+.title { margin: 0.7rem 0 0; font-size: clamp(2.3rem, 4.2vw, 3.7rem); font-weight: 900; line-height: 0.9; letter-spacing: 0.005em; color: #fff; overflow-wrap: break-word; }
 .by { margin: 1rem 0 0; display: flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: rgba(255, 255, 255, 0.75); }
 .by strong { color: #fff; }
 
-.facts { margin: 1.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; font-size: 0.98rem; }
+.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; font-size: 0.98rem; }
 .fact { display: flex; align-items: flex-start; gap: 0.65rem; color: rgba(255, 255, 255, 0.88); }
 .fact svg { flex: none; margin-top: 0.15rem; color: var(--gold); }
 
-.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1.75rem; }
+.cta { display: grid; gap: 0.9rem; margin-top: 0; }
+.ctaMain { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.5rem; }
+.ctaSecond { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+/* ringkasan deskripsi di hero */
+.excerpt { margin: 1rem 0 0; max-width: 34rem; font-size: 0.95rem; line-height: 1.55; color: rgba(255, 255, 255, 0.78); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.excerptLink { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.5rem; padding: 0; border: 0; background: none; color: var(--gold); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.excerptLink svg { animation: nudgeDown 1.8s ease-in-out infinite; }
+.excerptLink:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@keyframes nudgeDown { 0%, 55%, 100% { transform: translateY(0); } 70% { transform: translateY(3px); } 85% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .excerptLink svg { animation: none; } }
 .ctaFrom { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.65); }
 .ctaPrice { font-size: 2.3rem; font-weight: 800; line-height: 1; color: #fff; }
 .btn {
@@ -111,7 +137,7 @@
 .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .btnOff { background: transparent; color: rgba(255, 255, 255, 0.7); border: 1.5px solid rgba(255, 255, 255, 0.3); cursor: not-allowed; }
 .btnOff:hover { transform: none; background: transparent; box-shadow: none; }
-.ghost { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.85rem 1.1rem; border: 1.5px solid rgba(255, 255, 255, 0.28); border-radius: 0.8rem; background: transparent; color: #fff; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.3s, color 0.3s; }
+.ghost { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.65rem 1rem; border: 1.5px solid rgba(255, 255, 255, 0.28); border-radius: 0.8rem; background: transparent; color: #fff; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.3s, color 0.3s; }
 .ghost:hover { background: #fff; color: var(--ink); }
 .ghost:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
@@ -131,21 +157,6 @@
 /* ---------- judul seksi ---------- */
 .secTitle { font-size: clamp(1.9rem, 4.2vw, 2.7rem); font-weight: 900; line-height: 0.95; }
 .secBar { display: block; width: 2.75rem; height: 4px; margin-top: 0.55rem; border-radius: 4px; background: var(--gold); }
-
-/* ---------- kelas tiket ---------- */
-.tiers { margin: 1.5rem 0 0; padding: 0; list-style: none; border-radius: 1rem; background: #fff; border: 1.5px solid rgba(31, 41, 55, 0.14); overflow: hidden; }
-.tier { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid rgba(31, 41, 55, 0.1); transition: background 0.3s; }
-.tier:last-child { border-bottom: 0; }
-.tier:hover { background: #fffaf0; }
-.tierName { font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
-.tierPrice { font-size: 1.55rem; font-weight: 800; line-height: 1; text-align: right; }
-.tierBar { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.7rem; }
-.tierTrack { position: relative; flex: 1; height: 5px; border-radius: 5px; background: rgba(31, 41, 55, 0.1); overflow: hidden; }
-.tierFill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--teal); transform-origin: left center; animation: grow 1.1s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms + 500ms); }
-.tierLow .tierFill { background: #dc2626; }
-.tierLeft { flex: none; font-size: 0.76rem; font-weight: 600; color: #6b7280; font-variant-numeric: tabular-nums; }
-.tierLow .tierLeft { color: #dc2626; }
-.tierOut .tierName, .tierOut .tierPrice { color: #9ca3af; text-decoration: line-through; }
 
 /* ---------- tab ---------- */
 .tabs { display: flex; gap: 2rem; border-bottom: 1.5px solid rgba(31, 41, 55, 0.18); }

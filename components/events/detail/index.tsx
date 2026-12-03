@@ -6,8 +6,8 @@ import Image from "next/image";
 import { Big_Shoulders } from "next/font/google";
 import BackButton from "@/components/ui/BackButton";
 import WishlistButton from "@/components/wishlist/WishlistButton";
-import { ArrowRight, BadgeCheck, FileText, MapPin, CalendarDays, Clock, Share2, Ticket, UserRound } from "lucide-react";
-import { EventItem, getImageUrl, formatRupiah, formatTanggal, getHargaTermurah } from "@/utils/api";
+import { ArrowRight, BadgeCheck, ChevronDown, FileText, MapPin, CalendarDays, Clock, Share2, UserRound } from "lucide-react";
+import { EventItem, getImageUrl, formatTanggal, getHargaTermurah } from "@/utils/api";
 import {
   KATEGORI_BY_SLUG,
   formatHariTanggal,
@@ -39,6 +39,7 @@ const n = (i: number) => ({ "--n": i }) as CSSProperties;
 export default function EventDetail({ event }: EventDetailProps) {
   const [activeTab, setActiveTab] = useState<"deskripsi" | "profil">("deskripsi");
   const [copied, setCopied] = useState(false);
+  const [posterPortrait, setPosterPortrait] = useState(false);
 
   const posterUrl = getImageUrl(event.poster);
   const creatorName = event.artis?.nama ?? "Promotor";
@@ -50,8 +51,13 @@ export default function EventDetail({ event }: EventDetailProps) {
   const price = getHargaTermurah(event.kategori_tiket);
   const priceLabel = range && range.min !== range.max ? "Harga tiket mulai" : "Harga tiket";
   const saleOpen = event.status === "aktif";
-  const tiers = [...(event.kategori_tiket ?? [])].sort((a, b) => parseFloat(a.harga) - parseFloat(b.harga));
   const buyHref = `/pembelian/tiket/${event.id}`;
+
+  // dari ringkasan di hero: buka tab deskripsi lalu gulir ke sana
+  function keDeskripsi() {
+    setActiveTab("deskripsi");
+    document.getElementById("deskripsi")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   async function share() {
     const url = window.location.href;
@@ -91,6 +97,29 @@ export default function EventDetail({ event }: EventDetailProps) {
           )}
           <div className={styles.heroShade} aria-hidden="true" />
 
+          {/* Poster = latar hero: di layar lebar menempel di kanan lalu memudar ke kiri, di HP jadi banner di atas */}
+          {posterUrl && (
+            <div className={`${styles.heroPoster} ${posterPortrait ? styles.heroPosterPortrait : ""}`}>
+              <Image
+                src={posterUrl}
+                alt={event.nama_event}
+                fill
+                unoptimized
+                priority
+                sizes="(max-width: 1024px) 100vw, 70vw"
+                className="object-cover"
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  setPosterPortrait(img.naturalWidth / img.naturalHeight < 1.15);
+                }}
+              />
+              <span className={styles.chipDate} aria-hidden="true">
+                <span className={`${styles.display} ${styles.chipDay}`}>{hari}</span>
+                <span className={styles.chipMon}>{bulan}</span>
+              </span>
+            </div>
+          )}
+
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <BackButton fallbackHref="/" className={styles.back} />
 
@@ -102,31 +131,8 @@ export default function EventDetail({ event }: EventDetailProps) {
               <span className={styles.crumbCur} aria-current="page">{event.nama_event}</span>
             </nav>
 
-            <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[400px_1fr] lg:items-start lg:gap-14">
-              {/* Poster */}
-              <div className={`${styles.posterWrap} ${styles.in}`} style={n(0)}>
-                <div className={styles.poster}>
-                  {posterUrl ? (
-                    <Image
-                      src={posterUrl}
-                      alt={event.nama_event}
-                      fill
-                      unoptimized
-                      priority
-                      sizes="(max-width: 1024px) 100vw, 400px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className={`${styles.display} ${styles.posterEmpty}`} aria-hidden="true">{event.nama_event}</div>
-                  )}
-                  <span className={styles.chipDate} aria-hidden="true">
-                    <span className={`${styles.display} ${styles.chipDay}`}>{hari}</span>
-                    <span className={styles.chipMon}>{bulan}</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Info */}
+            {/* Judul + detail + tombol beli, ditumpuk di sisi kiri (poster jadi latar di kanan) */}
+            <div className={styles.heroBody}>
               <div>
                 <Link href={`/kategori/${slug}`} className={`${styles.kicker} ${styles.in}`} style={n(1)}>
                   {kategori.label}
@@ -138,21 +144,33 @@ export default function EventDetail({ event }: EventDetailProps) {
                   oleh <strong>{creatorName}</strong>
                   {event.artis && <BadgeCheck size={17} className="text-[#6EE7B7]" aria-label="Terverifikasi" />}
                 </p>
+                {event.deskripsi && (
+                  <div className={`${styles.in}`} style={n(3)}>
+                    <p className={styles.excerpt}>{event.deskripsi}</p>
+                    <button type="button" className={styles.excerptLink} onClick={keDeskripsi}>
+                      Baca deskripsi lengkap <ChevronDown size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
 
-                <ul className={`${styles.facts} ${styles.in}`} style={n(4)}>
-                  <li className={styles.fact}><MapPin size={18} aria-hidden="true" /><span>{event.lokasi}</span></li>
-                  <li className={styles.fact}>
-                    <CalendarDays size={18} aria-hidden="true" />
-                    <span>{formatHariTanggal(event.tanggal)}{jam ? ` · ${jam}` : ""}</span>
-                  </li>
-                </ul>
+              <ul className={`${styles.facts} ${styles.in}`} style={n(4)}>
+                <li className={styles.fact}><MapPin size={18} aria-hidden="true" /><span>{event.lokasi}</span></li>
+                <li className={styles.fact}>
+                  <CalendarDays size={18} aria-hidden="true" />
+                  <span>{formatHariTanggal(event.tanggal)}{jam ? ` · ${jam}` : ""}</span>
+                </li>
+              </ul>
 
-                <div className={`${styles.cta} ${styles.in}`} style={n(5)}>
+              <div className={`${styles.cta} ${styles.in}`} style={n(5)}>
+                <div className={styles.ctaMain}>
                   <div>
                     <div className={styles.ctaFrom}>{priceLabel}</div>
                     <div className={`${styles.display} ${styles.ctaPrice}`}>{price}</div>
                   </div>
                   {buy}
+                </div>
+                <div className={styles.ctaSecond}>
                   <WishlistButton eventId={event.id} className={styles.ghost} />
                   <button type="button" className={styles.ghost} onClick={() => void share()}>
                     <Share2 size={16} aria-hidden="true" /> Bagikan
@@ -191,54 +209,8 @@ export default function EventDetail({ event }: EventDetailProps) {
             </li>
           </ul>
 
-          {/* ===== Kelas tiket ===== */}
-          <section className="mt-14" aria-labelledby="kelas-tiket">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 id="kelas-tiket" className={`${styles.display} ${styles.secTitle}`}>Kelas tiket</h2>
-                <span className={styles.secBar} aria-hidden="true" />
-              </div>
-              <span className="flex items-center gap-1.5 text-sm text-[#6B7280]">
-                <Ticket size={15} aria-hidden="true" /> {tiers.length} kelas
-              </span>
-            </div>
-
-            {tiers.length === 0 ? (
-              <p className="mt-6 rounded-2xl border-2 border-dashed border-[#E5E7EB] px-5 py-10 text-center text-sm text-[#6B7280]">
-                Kelas tiket belum diumumkan.
-              </p>
-            ) : (
-              <ul className={styles.tiers}>
-                {tiers.map((t, i) => {
-                  const sisa = Math.max(0, t.sisa_kuota ?? t.kuota - t.terjual);
-                  const habis = sisa === 0;
-                  const persen = t.kuota > 0 ? Math.min(100, (sisa / t.kuota) * 100) : 0;
-                  const tipis = !habis && persen <= 15;
-                  return (
-                    <li
-                      key={t.id}
-                      className={`${styles.tier} ${habis ? styles.tierOut : ""} ${tipis ? styles.tierLow : ""}`}
-                      style={{ "--i": Math.min(i, 8) } as CSSProperties}
-                    >
-                      <span className={styles.tierName}>{t.nama_kelas}</span>
-                      <span className={`${styles.display} ${styles.tierPrice}`}>{habis ? "Habis" : formatRupiah(t.harga)}</span>
-                      <div className={styles.tierBar}>
-                        <div className={styles.tierTrack} aria-hidden="true">
-                          <span className={styles.tierFill} style={{ width: `${persen}%` }} />
-                        </div>
-                        <span className={styles.tierLeft}>
-                          {habis ? "Habis terjual" : tipis ? `Tinggal ${sisa.toLocaleString("id-ID")}` : `${sisa.toLocaleString("id-ID")} tersisa`}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-
           {/* ===== Deskripsi / Profil ===== */}
-          <section className="mt-14">
+          <section id="deskripsi" className="mt-14 scroll-mt-6">
             <div className={styles.tabs} role="tablist" aria-label="Informasi acara">
               <button
                 type="button"

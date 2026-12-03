@@ -40,7 +40,7 @@ const ICONS: Record<PageSlug, LucideIcon> = {
 };
 
 /** Berapa kelas tiket yang langsung terlihat; sisanya dilipat. */
-const TIER_PREVIEW = 4;
+const TIER_PREVIEW = 2;
 
 /** Data event dipakai ulang saat pengguna bolak-balik antar kategori. */
 let eventCache: EventItem[] | null = null;
@@ -492,7 +492,7 @@ export default function KategoriExplorer({
 }
 
 /* ============================================================
-   Satu acara = satu tiket: poster | info | kelas tiket
+   Satu acara = satu kartu: poster utuh di atas, info + kelas tiket di bawah
    ============================================================ */
 
 function TicketCard({ event, index }: { event: EventItem; index: number }) {

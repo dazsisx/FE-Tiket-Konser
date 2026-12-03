@@ -21,7 +21,7 @@ import {
 import { formatHariTanggal, formatJamWib, potongTanggal, rentangHarga } from "@/utils/kategori";
 
 /** Berapa kelas tiket yang ditampilkan di sobekan; selebihnya cukup dihitung. */
-const TIER_PREVIEW = 3;
+const TIER_PREVIEW = 2;
 
 type SortKey = "disimpan" | "terdekat" | "termurah";
 const SORT_KEYS: SortKey[] = ["disimpan", "terdekat", "termurah"];
@@ -50,7 +50,7 @@ function ketersediaan(event: EventItem): { bisaBeli: boolean; label: string } {
 
 function Skeleton() {
   return (
-    <div className={styles.list} aria-busy="true" aria-label="Memuat wishlist">
+    <div className={`${styles.list} ${styles.cardList}`} aria-busy="true" aria-label="Memuat wishlist">
       {[0, 1, 2].map((n) => (
         <div key={n} className={styles.skeleton} />
       ))}
@@ -104,7 +104,7 @@ function WishlistTicket({
   const sisaKelas = tiers.length - visible.length;
 
   return (
-    <article className={`${styles.ticket} ${removing ? styles.ticketBusy : ""}`} style={{ "--i": index } as CSSProperties}>
+    <article className={`${styles.ticket} ${styles.card} ${removing ? styles.ticketBusy : ""}`} style={{ "--i": index } as CSSProperties}>
       <div className={styles.poster}>
         {poster ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -416,7 +416,7 @@ export default function Wishlist() {
           </button>
         </Empty>
       ) : (
-        <ul className={styles.list}>
+        <ul className={`${styles.list} ${styles.cardList}`}>
           {list.map((item, i) => (
             <li key={item.id} className={styles.rise} style={{ "--i": Math.min(i, 6) } as CSSProperties}>
               <WishlistTicket item={item} index={Math.min(i, 6)} removing={removingId === item.event_id} onRemove={handleRemove} />

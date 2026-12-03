@@ -59,7 +59,7 @@ const ICONS: Record<KategoriSlug, LucideIcon> = {
 };
 
 const railScroll =
-  "flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  "flex items-start gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 // 1 kartu = 60% layar di mobile, 1/3 tablet, 1/5 desktop (gap 16px)
 const railCard =
@@ -572,7 +572,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
 
               {/* desktop: grid 4 kolom + kolom promo; tablet/HP: promo turun ke bawah grid */}
               <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
-                <div className="grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-4">
+                <div className="grid grid-cols-2 items-start gap-x-4 gap-y-9 md:grid-cols-4">
                   {newestEvents.map((event, i) => (
                     <Reveal key={event.id} index={i % 4}>
                       <EventCard event={event} />
@@ -581,9 +581,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
                 </div>
 
                 <Reveal index={2}>
-                  <div className="lg:sticky lg:top-28">
-                    <PromoTiket events={filtered} href={withKota("/kategori/semua")} />
-                  </div>
+                  <PromoTiket events={filtered} href={withKota("/kategori/semua")} />
                 </Reveal>
               </div>
             </section>

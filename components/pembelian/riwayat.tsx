@@ -27,7 +27,7 @@ const TAB_LABEL: Record<Filter, string> = {
 
 function Skeleton() {
   return (
-    <div className={styles.list} aria-busy="true" aria-label="Memuat histori pembelian">
+    <div className={`${styles.list} ${styles.cardList} ${styles.cardListRow}`} aria-busy="true" aria-label="Memuat histori pembelian">
       {[0, 1, 2].map((n) => (
         <div key={n} className={styles.skeleton} />
       ))}
@@ -44,7 +44,7 @@ function OrderTicket({ order, index, onDetail }: { order: PesananRiwayat; index:
   const bisaPesanUlang = (status.key === "ditolak" || status.key === "kedaluwarsa") && event?.status === "aktif";
 
   return (
-    <article className={`${styles.ticket} ${styles.ticketCompact}`} style={{ "--i": index } as CSSProperties}>
+    <article className={`${styles.ticket} ${styles.card} ${styles.cardRow}`} style={{ "--i": index } as CSSProperties}>
       <div className={styles.poster}>
         {poster ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -310,7 +310,7 @@ export default function RiwayatSaya() {
               <p className={styles.emptyText}>Coba kata kunci lain atau ubah filter status.</p>
             </div>
           ) : (
-            <ul className={styles.list}>
+            <ul className={`${styles.list} ${styles.cardList} ${styles.cardListRow}`}>
               {visible.map((o, i) => (
                 <li key={o.id} className={styles.rise} style={{ "--i": Math.min(i, 6) } as CSSProperties}>
                   <OrderTicket order={o} index={Math.min(i, 6)} onDetail={setSelected} />
