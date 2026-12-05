@@ -66,7 +66,7 @@ export type EventItem = {
   poster: string | null;
   artis_id: number;
     status: "draft" | "aktif" | "ditutup" | "selesai";
-  /** Jenis event untuk halaman kategori: Konser | Festival | Musik Live | Akustik. Kosong = belum dikategorikan. */
+  /** Jenis event untuk halaman kategori (lihat utils/kategori.ts, mis. "Konser", "Stand-up Comedy"). Kosong = belum dikategorikan. */
   kategori_event?: string | null;
   /** Kunci denah venue (arena | stadium | theater | club). Kosong = ditebak dari lokasi. */
   venue_layout?: string | null;
@@ -878,6 +878,8 @@ export type PesananSaya = {
   kode_tiket: string | null;
   qr_code: string | null; // LAMA (tidak lagi diisi BE) — pakai `tiket`
   tiket?: TiketPesanan[]; // satu QR unik per tiket, terisi setelah lunas
+  /** ISO waktu batas pembayaran; null jika pesanan tidak (lagi) menunggu pembayaran. */
+  batas_bayar?: string | null;
   createdAt?: string;
   created_at?: string;
   // Di detail pesanan, event datang mentah dari BE: kolomnya image_url / banner, bukan poster
@@ -1017,6 +1019,8 @@ export type PesananRiwayat = {
   payment_status?: string | null;
   kode_tiket: string | null;
   order_type?: "online" | "offline";
+  /** ISO waktu batas pembayaran; null jika pesanan tidak (lagi) menunggu pembayaran. */
+  batas_bayar?: string | null;
   createdAt?: string;
   created_at?: string;
   event?: {

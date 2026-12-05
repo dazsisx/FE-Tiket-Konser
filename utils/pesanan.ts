@@ -56,9 +56,30 @@ export function statusLabel(key: StatusKey): string {
   return INFO[key].label;
 }
 
-export function statusOf(p: Pick<PesananRiwayat, "status_bayar" | "bukti_bayar">): StatusInfo {
+type StatusInput = Pick<PesananRiwayat, "status_bayar" | "bukti_bayar"> & { batas_bayar?: string | null };
+
+/** Sisa waktu bayar dalam milidetik (negatif = lewat). null jika pesanan tidak punya batas bayar aktif. */
+export function sisaWaktuBayar(p: StatusInput, now: number = Date.now()): number | null {
+  if (p.status_bayar !== "pending" || p.bukti_bayar || !p.batas_bayar) return null;
+  const batas = new Date(p.batas_bayar).getTime();
+  return Number.isNaN(batas) ? null : batas - now;
+}
+
+/** Format sisa waktu: "24:59" atau "1:05:09" bila lebih dari satu jam. */
+export function formatSisaWaktu(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const dua = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${dua(m)}:${dua(s)}` : `${dua(m)}:${dua(s)}`;
+}
+
+/** `now` opsional: bila diberikan, pesanan yang batas bayarnya sudah lewat langsung tampil kedaluwarsa tanpa menunggu BE. */
+export function statusOf(p: StatusInput, now?: number): StatusInfo {
   let key: StatusKey;
-  switch (p.status_bayar) {
+  const lewat = now !== undefined && (sisaWaktuBayar(p, now) ?? 1) <= 0;
+  switch (lewat ? "kadaluarsa" : p.status_bayar) {
     case "lunas":
       key = "berhasil";
       break;

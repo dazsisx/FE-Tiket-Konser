@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ArrowRight, Guitar, LayoutGrid, MapPin, Mic2, Music2, PartyPopper, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, LayoutGrid, MapPin, Mic2, type LucideIcon } from "lucide-react";
 import {
   fetchEvents,
   formatRupiah,
@@ -28,16 +28,11 @@ import {
   type PageSlug,
   type SortKey,
 } from "@/utils/kategori";
+import { KATEGORI_ICONS } from "@/utils/kategoriIcons";
 import { cocokKota, kotaLabelDariSlug, kotaOf } from "@/utils/kota";
 import styles from "./kategori.module.css";
 
-const ICONS: Record<PageSlug, LucideIcon> = {
-  semua: LayoutGrid,
-  konser: Music2,
-  festival: PartyPopper,
-  "musik-live": Mic2,
-  akustik: Guitar,
-};
+const ICONS: Record<PageSlug, LucideIcon> = { semua: LayoutGrid, ...KATEGORI_ICONS };
 
 /** Berapa kelas tiket yang langsung terlihat; sisanya dilipat. */
 const TIER_PREVIEW = 2;
@@ -53,15 +48,6 @@ const SORT_LABEL: Record<SortKey, string> = {
   terbaru: "Terbaru",
 };
 
-// warna penegas di atas kertas tiket: pakai warna kategori yang cukup gelap
-const TICKET_ACCENT: Record<PageSlug, string> = {
-  semua: "#0F766E",
-  konser: "#0F766E",
-  festival: "#C42E16",
-  "musik-live": "#0B7A5A",
-  akustik: "#B4501E",
-};
-
 /** Cocokkan kata kunci pencarian dengan nama acara, artis, tempat, atau kota. */
 function cocokKata(e: EventItem, q: string): boolean {
   const kata = q.trim().toLowerCase();
@@ -72,7 +58,7 @@ function cocokKata(e: EventItem, q: string): boolean {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function themeVars(slug: PageSlug): CSSProperties {
-  const t = PAGE_BY_SLUG[slug].theme;
+  const { theme: t, ticketAccent } = PAGE_BY_SLUG[slug];
   return {
     "--bg": t.bg,
     "--ink": t.ink,
@@ -80,7 +66,7 @@ function themeVars(slug: PageSlug): CSSProperties {
     "--accent": t.accent,
     "--on-accent": t.onAccent,
     "--line": t.line,
-    "--ticket-accent": TICKET_ACCENT[slug],
+    "--ticket-accent": ticketAccent,
     "--ticket-on": "#FFF8EA",
   } as CSSProperties;
 }
@@ -112,6 +98,7 @@ export default function KategoriExplorer({
 
   const slugRef = useRef(slug);
   const busyRef = useRef(false);
+  const switcherRef = useRef<HTMLElement>(null);
   const curtainRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
@@ -142,8 +129,19 @@ export default function KategoriExplorer({
     }
   }, [pathname]);
 
+  // Tab aktif digulirkan ke tengah baris tab (hanya horizontal; halaman tidak ikut bergulir)
+  useEffect(() => {
+    const nav = switcherRef.current;
+    const aktif = nav?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!nav || !aktif) return;
+    const n = nav.getBoundingClientRect();
+    const a = aktif.getBoundingClientRect();
+    const left = nav.scrollLeft + (a.left - n.left) - (nav.clientWidth - a.width) / 2;
+    nav.scrollTo({ left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [slug]);
+
   const grouped = useMemo(() => {
-    const map: Record<PageSlug, EventItem[]> = { semua: [], konser: [], festival: [], "musik-live": [], akustik: [] };
+    const map = Object.fromEntries(PAGE_KATEGORI.map((k) => [k.slug, [] as EventItem[]])) as Record<PageSlug, EventItem[]>;
     (events ?? [])
       // draft belum boleh tampil publik; "selesai" sudah lewat
       .filter(tampilPublik)
@@ -315,7 +313,7 @@ export default function KategoriExplorer({
         </Link>
 
         {/* ===== pemilih kategori ===== */}
-        <nav className={styles.switcher} aria-label="Kategori acara">
+        <nav ref={switcherRef} className={styles.switcher} aria-label="Kategori acara">
           {PAGE_KATEGORI.map((k, i) => {
             const Icon = ICONS[k.slug];
             const active = k.slug === slug;
@@ -323,7 +321,7 @@ export default function KategoriExplorer({
               <button
                 key={k.slug}
                 type="button"
-                className={`${styles.tab} ${k.slug === "semua" ? styles.tabAll : ""}`}
+                className={styles.tab}
                 aria-current={active ? "true" : undefined}
                 aria-busy={busy || undefined}
                 disabled={busy && !active}

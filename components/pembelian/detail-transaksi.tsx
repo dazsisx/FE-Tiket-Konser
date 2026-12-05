@@ -5,8 +5,9 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Clock, Download, Loader2, MapPin, Ticket, X } from "lucide-react";
 import styles from "@/components/flyer/flyer.module.css";
 import { fetchMyOrder, formatJam, formatRupiah, formatTanggal, getImageUrl, type PesananRiwayat, type PesananSaya } from "@/utils/api";
-import { statusOf, waktuPesanan } from "@/utils/pesanan";
+import { formatSisaWaktu, sisaWaktuBayar, statusOf, waktuPesanan } from "@/utils/pesanan";
 import { TONE, TONE_TIKET } from "./tone";
+import { useNow } from "./useNow";
 
 const labelTiket = { aktif: "Aktif", terpakai: "Sudah digunakan", dibatalkan: "Dibatalkan" } as const;
 
@@ -20,7 +21,9 @@ const penjelasan: Record<string, string> = {
 
 /** Dialog detail transaksi. QR tiket hanya diambil dari backend untuk pesanan yang sudah lunas. */
 export default function DetailTransaksi({ order, onClose }: { order: PesananRiwayat; onClose: () => void }) {
-  const status = statusOf(order);
+  const now = useNow(sisaWaktuBayar(order, 0) !== null);
+  const status = statusOf(order, now);
+  const sisa = status.key === "menunggu-pembayaran" ? sisaWaktuBayar(order, now) : null;
   const closeRef = useRef<HTMLButtonElement>(null);
   const [detail, setDetail] = useState<PesananSaya | null>(null);
   const [loading, setLoading] = useState(status.key === "berhasil");
@@ -73,6 +76,10 @@ export default function DetailTransaksi({ order, onClose }: { order: PesananRiwa
     ["Jumlah", `${order.jumlah} tiket`],
     ...(harga !== null ? ([["Harga per tiket", formatRupiah(harga)]] as Array<[string, string]>) : []),
     ["Transaksi", dibuat ? `${formatTanggal(dibuat)}, ${formatJam(dibuat)}` : "-"],
+    ...(order.batas_bayar && status.key !== "berhasil" && status.key !== "ditolak"
+      ? ([["Batas pembayaran", `${formatTanggal(order.batas_bayar)}, ${formatJam(order.batas_bayar)}`]] as Array<[string, string]>)
+      : []),
+    ...(sisa !== null && sisa > 0 ? ([["Sisa waktu bayar", formatSisaWaktu(sisa)]] as Array<[string, string]>) : []),
   ];
 
   return (

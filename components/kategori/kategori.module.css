@@ -72,17 +72,25 @@
 
 /* ---------- pemilih kategori ---------- */
 
+/* 13 tab (Semua + 12 kategori) tidak muat satu layar: baris yang bisa digeser, tab aktif digulirkan ke tengah. */
 .switcher {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+  display: flex;
   gap: 0.6rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  /* ruang untuk angkat hover (-2px) dan garis fokus (outline-offset 3px) yang kalau tidak akan terpotong overflow */
+  padding: 6px 6px 8px;
+  margin: -6px -6px -8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
+.switcher > .tab { flex: 0 0 9.25rem; scroll-snap-align: start; }
 @media (min-width: 860px) {
-  .switcher { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; }
+  .switcher { gap: 0.75rem; }
+  .switcher > .tab { flex-basis: 10.75rem; }
 }
-/* tab "Semua": selebar baris di layar sempit supaya baris 2 kolom tidak pincang */
-.tabAll { grid-column: 1 / -1; }
-@media (min-width: 860px) { .tabAll { grid-column: auto; } }
 
 .tab {
   position: relative;
@@ -119,9 +127,9 @@
 .tab:disabled { cursor: progress; }
 
 .tabTop { display: flex; width: 100%; align-items: center; justify-content: space-between; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; opacity: 0.85; }
-.tabLabel { font-size: clamp(1.7rem, 4.4vw, 2.5rem); font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; }
+.tabLabel { font-size: 1.65rem; font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; }
 .tabCount { font-size: 0.78rem; font-weight: 500; opacity: 0.85; }
-@media (min-width: 860px) { .tabLabel { font-size: clamp(1.45rem, 2.5vw, 2.3rem); } }
+@media (min-width: 860px) { .tabLabel { font-size: 1.85rem; } }
 
 /* ---------- hero ---------- */
 

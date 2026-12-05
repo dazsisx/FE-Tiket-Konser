@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, MapPin, Mic2, RefreshCw, Search, Ticket, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Clock, MapPin, Mic2, RefreshCw, Search, Ticket, X } from "lucide-react";
 import FlyerHero from "@/components/flyer/FlyerHero";
 import styles from "@/components/flyer/flyer.module.css";
 import { fetchOrderHistory, formatJam, formatRupiah, formatTanggal, getImageUrl, type PesananRiwayat } from "@/utils/api";
 import { formatHariTanggal, potongTanggal } from "@/utils/kategori";
-import { STATUS_ORDER, statusOf, waktuPesanan, type StatusKey } from "@/utils/pesanan";
+import { STATUS_ORDER, formatSisaWaktu, sisaWaktuBayar, statusOf, waktuPesanan, type StatusKey } from "@/utils/pesanan";
 import DetailTransaksi from "./detail-transaksi";
 import { TONE } from "./tone";
+import { useNow } from "./useNow";
 
 type Filter = "semua" | StatusKey;
 
@@ -35,8 +36,9 @@ function Skeleton() {
   );
 }
 
-function OrderTicket({ order, index, onDetail }: { order: PesananRiwayat; index: number; onDetail: (o: PesananRiwayat) => void }) {
-  const status = statusOf(order);
+function OrderTicket({ order, index, now, onDetail }: { order: PesananRiwayat; index: number; now: number; onDetail: (o: PesananRiwayat) => void }) {
+  const status = statusOf(order, now);
+  const sisa = status.key === "menunggu-pembayaran" ? sisaWaktuBayar(order, now) : null;
   const event = order.event;
   const poster = getImageUrl(event?.image_url);
   const dibuat = waktuPesanan(order);
@@ -95,6 +97,12 @@ function OrderTicket({ order, index, onDetail }: { order: PesananRiwayat; index:
           {dibuat && (
             <span className={styles.tag}>
               Dipesan {formatTanggal(dibuat)}, {formatJam(dibuat)}
+            </span>
+          )}
+          {sisa !== null && sisa > 0 && (
+            <span className={styles.timer} data-urgent={sisa < 5 * 60000} role="timer" aria-label={`Sisa waktu pembayaran ${formatSisaWaktu(sisa)}`}>
+              <Clock size={13} aria-hidden="true" />
+              Bayar dalam {formatSisaWaktu(sisa)}
             </span>
           )}
         </div>
@@ -160,6 +168,22 @@ export default function RiwayatSaya() {
     };
   }, [reloadKey]);
 
+  // Detik berjalan hanya selama ada pesanan yang menunggu pembayaran.
+  const adaMenunggu = useMemo(() => orders.some((o) => sisaWaktuBayar(o, 0) !== null), [orders]);
+  const now = useNow(adaMenunggu);
+
+  // Pesanan yang batasnya sudah lewat di layar tapi masih pending di server: minta BE menutupnya (cek tiap 15 detik).
+  const adaLewatBelumTutup = orders.some((o) => (sisaWaktuBayar(o, now) ?? 1) <= 0);
+  useEffect(() => {
+    if (!adaLewatBelumTutup) return;
+    const timer = window.setTimeout(() => setReloadKey((k) => k + 1), 2000);
+    const interval = window.setInterval(() => setReloadKey((k) => k + 1), 15000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(interval);
+    };
+  }, [adaLewatBelumTutup]);
+
   const retry = useCallback(() => {
     setLoading(true);
     setError(null);
@@ -169,33 +193,33 @@ export default function RiwayatSaya() {
   const counts = useMemo(() => {
     const c: Record<string, number> = { semua: orders.length };
     for (const o of orders) {
-      const k = statusOf(o).key;
+      const k = statusOf(o, now).key;
       c[k] = (c[k] ?? 0) + 1;
     }
     return c;
-  }, [orders]);
+  }, [orders, now]);
 
   const { tiketBerhasil, totalBelanja } = useMemo(() => {
     let tiket = 0;
     let belanja = 0;
     for (const o of orders) {
-      if (statusOf(o).key !== "berhasil") continue;
+      if (statusOf(o, now).key !== "berhasil") continue;
       tiket += o.jumlah;
       belanja += parseFloat(o.total_harga) || 0;
     }
     return { tiketBerhasil: tiket, totalBelanja: belanja };
-  }, [orders]);
+  }, [orders, now]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter((o) => {
-      if (filter !== "semua" && statusOf(o).key !== filter) return false;
+      if (filter !== "semua" && statusOf(o, now).key !== filter) return false;
       if (!q) return true;
       return [o.event?.nama_event, o.event?.artis?.nama, o.kode_tiket, o.kategori_tiket?.nama_kelas, `#${o.id}`]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
-  }, [orders, filter, query]);
+  }, [orders, filter, query, now]);
 
   const closeDetail = useCallback(() => setSelected(null), []);
   const ready = !loading && !error;
@@ -313,7 +337,7 @@ export default function RiwayatSaya() {
             <ul className={`${styles.list} ${styles.cardList} ${styles.cardListRow}`}>
               {visible.map((o, i) => (
                 <li key={o.id} className={styles.rise} style={{ "--i": Math.min(i, 6) } as CSSProperties}>
-                  <OrderTicket order={o} index={Math.min(i, 6)} onDetail={setSelected} />
+                  <OrderTicket order={o} index={Math.min(i, 6)} now={now} onDetail={setSelected} />
                 </li>
               ))}
             </ul>

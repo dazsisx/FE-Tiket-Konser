@@ -2,10 +2,23 @@ import type { EventItem } from "@/utils/api";
 
 /**
  * Daftar kategori halaman /kategori/<slug>.
- * `label` HARUS sama dengan nilai kolom events.kategori_event di backend
- * (lihat BE-TiketKonser/utils/kategoriEvent.js).
+ * `label` dan `slug` HARUS sama dengan BE-TiketKonser/utils/kategoriEvent.js
+ * (label = nilai kolom events.kategori_event). Menambah kategori: tambah di kedua tempat,
+ * di FE juga tambahkan ikonnya di utils/kategoriIcons.ts.
  */
-export type KategoriSlug = "konser" | "festival" | "musik-live" | "akustik";
+export type KategoriSlug =
+  | "konser"
+  | "festival"
+  | "musik-live"
+  | "akustik"
+  | "stand-up-comedy"
+  | "fan-meeting"
+  | "teater"
+  | "olahraga"
+  | "workshop"
+  | "seminar"
+  | "pameran"
+  | "kuliner";
 
 export type KategoriTheme = {
   /** warna halaman */
@@ -30,6 +43,8 @@ export type KategoriDef = {
   /** satu baris penjelasan isi kategori */
   blurb: string;
   theme: KategoriTheme;
+  /** warna penegas di atas kertas tiket (harus cukup gelap untuk teks putih-krem) */
+  ticketAccent: string;
 };
 
 export const KATEGORI: KategoriDef[] = [
@@ -46,6 +61,7 @@ export const KATEGORI: KategoriDef[] = [
       onAccent: "#1B2A27",
       line: "rgba(255,244,220,0.22)",
     },
+    ticketAccent: "#0F766E",
   },
   {
     slug: "festival",
@@ -60,6 +76,7 @@ export const KATEGORI: KategoriDef[] = [
       onAccent: "#3A1208",
       line: "rgba(255,241,224,0.3)",
     },
+    ticketAccent: "#C42E16",
   },
   {
     slug: "musik-live",
@@ -74,6 +91,7 @@ export const KATEGORI: KategoriDef[] = [
       onAccent: "#07211A",
       line: "rgba(244,241,234,0.2)",
     },
+    ticketAccent: "#0B7A5A",
   },
   {
     slug: "akustik",
@@ -88,12 +106,138 @@ export const KATEGORI: KategoriDef[] = [
       onAccent: "#FFF6E6",
       line: "rgba(43,29,18,0.24)",
     },
+    ticketAccent: "#B4501E",
+  },
+  {
+    slug: "stand-up-comedy",
+    label: "Stand-up Comedy",
+    tagline: "Satu mic, satu jam, perut sakit.",
+    blurb: "Show tunggal dan open mic komika dari berbagai kota, lengkap dengan tiket meja dan barisan depan.",
+    theme: {
+      bg: "#FFC83D",
+      ink: "#241A05",
+      muted: "rgba(36,26,5,0.72)",
+      accent: "#241A05",
+      onAccent: "#FFC83D",
+      line: "rgba(36,26,5,0.24)",
+    },
+    ticketAccent: "#8A5A00",
+  },
+  {
+    slug: "fan-meeting",
+    label: "Fan Meeting",
+    tagline: "Bertemu langsung, tanpa layar di antara kita.",
+    blurb: "Fan meeting dan meet & greet dengan paket soundcheck, foto bersama, dan tanda tangan.",
+    theme: {
+      bg: "#F7B5CD",
+      ink: "#3B0B22",
+      muted: "rgba(59,11,34,0.72)",
+      accent: "#C2185B",
+      onAccent: "#FFF0F6",
+      line: "rgba(59,11,34,0.24)",
+    },
+    ticketAccent: "#C2185B",
+  },
+  {
+    slug: "teater",
+    label: "Teater",
+    tagline: "Tirai naik, cerita dimulai.",
+    blurb: "Teater, drama musikal, tari, dan pertunjukan panggung dengan tempat duduk bernomor.",
+    theme: {
+      bg: "#3B1260",
+      ink: "#F7EBFF",
+      muted: "rgba(247,235,255,0.72)",
+      accent: "#F2C94C",
+      onAccent: "#2A0B45",
+      line: "rgba(247,235,255,0.24)",
+    },
+    ticketAccent: "#5B21B6",
+  },
+  {
+    slug: "olahraga",
+    label: "Olahraga",
+    tagline: "Dukung dari tribun, rasakan sampai garis akhir.",
+    blurb: "Pertandingan liga, turnamen, dan event lari dengan tiket tribun dan paket peserta.",
+    theme: {
+      bg: "#0B4F9C",
+      ink: "#F2F8FF",
+      muted: "rgba(242,248,255,0.72)",
+      accent: "#C6F135",
+      onAccent: "#0A2A52",
+      line: "rgba(242,248,255,0.24)",
+    },
+    ticketAccent: "#0B4F9C",
+  },
+  {
+    slug: "workshop",
+    label: "Workshop",
+    tagline: "Datang bawa rasa penasaran, pulang bawa karya.",
+    blurb: "Kelas praktik singkat dengan kuota terbatas: musik, seni, kriya, fotografi, dan kreatif lainnya.",
+    theme: {
+      bg: "#CFE3C0",
+      ink: "#16301A",
+      muted: "rgba(22,48,26,0.72)",
+      accent: "#2F7A3A",
+      onAccent: "#F2FBEA",
+      line: "rgba(22,48,26,0.24)",
+    },
+    ticketAccent: "#2F7A3A",
+  },
+  {
+    slug: "seminar",
+    label: "Seminar",
+    tagline: "Dengar dari yang sudah menjalani.",
+    blurb: "Seminar, talkshow, dan konferensi dengan tiket pelajar, umum, dan paket networking.",
+    theme: {
+      bg: "#2B2D42",
+      ink: "#EDF2F4",
+      muted: "rgba(237,242,244,0.72)",
+      accent: "#FF9F1C",
+      onAccent: "#2B2D42",
+      line: "rgba(237,242,244,0.24)",
+    },
+    ticketAccent: "#C2570C",
+  },
+  {
+    slug: "pameran",
+    label: "Pameran",
+    tagline: "Jalan pelan-pelan, lihat lebih banyak.",
+    blurb: "Pameran seni, pop culture, dan ekspo dengan tiket harian, akhir pekan, dan terusan.",
+    theme: {
+      bg: "#EDEAE4",
+      ink: "#161616",
+      muted: "rgba(22,22,22,0.72)",
+      accent: "#E63946",
+      onAccent: "#FFF5F5",
+      line: "rgba(22,22,22,0.24)",
+    },
+    ticketAccent: "#C62828",
+  },
+  {
+    slug: "kuliner",
+    label: "Kuliner",
+    tagline: "Datang lapar, pulang puas.",
+    blurb: "Festival makanan, wine & coffee tasting, dan pasar jajanan dengan tiket masuk plus voucher.",
+    theme: {
+      bg: "#F4A259",
+      ink: "#2D1606",
+      muted: "rgba(45,22,6,0.72)",
+      accent: "#8B1E1E",
+      onAccent: "#FFF3E0",
+      line: "rgba(45,22,6,0.24)",
+    },
+    ticketAccent: "#8B1E1E",
   },
 ];
 
 export const KATEGORI_BY_SLUG: Record<KategoriSlug, KategoriDef> = Object.fromEntries(
   KATEGORI.map((k) => [k.slug, k])
 ) as Record<KategoriSlug, KategoriDef>;
+
+/** Peta jumlah per kategori yang sudah berisi 0 untuk semua kategori (tidak perlu menulis ulang daftar slug). */
+export function jumlahKosong(): Record<KategoriSlug, number> {
+  return Object.fromEntries(KATEGORI.map((k) => [k.slug, 0])) as Record<KategoriSlug, number>;
+}
 
 export function isKategoriSlug(value: string): value is KategoriSlug {
   return value in KATEGORI_BY_SLUG;
@@ -124,6 +268,7 @@ export const SEMUA: PageDef = {
     onAccent: "#1F2937",
     line: "rgba(255,251,245,0.22)",
   },
+  ticketAccent: "#0F766E",
 };
 
 /** Urutan tab di halaman kategori: Semua dulu, lalu tiap kategori. */

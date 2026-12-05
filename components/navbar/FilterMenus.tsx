@@ -2,19 +2,13 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, Guitar, LayoutGrid, MapPin, Mic2, Music2, PartyPopper, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, LayoutGrid, MapPin } from "lucide-react";
 import type { EventItem } from "@/utils/api";
-import { KATEGORI, kategoriOf, type KategoriSlug } from "@/utils/kategori";
+import { KATEGORI, jumlahKosong, kategoriOf } from "@/utils/kategori";
+import { KATEGORI_ICONS as ICONS } from "@/utils/kategoriIcons";
 import { cocokKota, kotaLabelDariSlug, kotaOptions } from "@/utils/kota";
 
 export type Panel = "search" | "kategori" | "lokasi" | "profile" | null;
-
-const ICONS: Record<KategoriSlug, LucideIcon> = {
-  konser: Music2,
-  festival: PartyPopper,
-  "musik-live": Mic2,
-  akustik: Guitar,
-};
 
 const DISPLAY = "[font-family:var(--font-display),'Arial_Narrow',Impact,sans-serif]";
 
@@ -30,7 +24,7 @@ const trigger = (active: boolean, filled = false) =>
 const popover =
   "absolute top-[calc(100%+0.5rem)] left-0 z-50 rounded-2xl border border-[#E7E2D6] bg-white p-2 shadow-[0_18px_40px_rgba(31,41,55,0.14)]";
 
-/** Tombol "Kategori" + kartu pilihan 4 kategori. */
+/** Tombol "Kategori" + kartu pilihan kategori. */
 export function KategoriMenu({
   panel,
   setPanel,
@@ -46,7 +40,7 @@ export function KategoriMenu({
   const qs = kota ? `?kota=${kota}` : "";
 
   const jumlah = useMemo(() => {
-    const m: Record<KategoriSlug, number> = { konser: 0, festival: 0, "musik-live": 0, akustik: 0 };
+    const m = jumlahKosong();
     events.forEach((e) => {
       if (cocokKota(e, kota)) m[kategoriOf(e)] += 1;
     });
@@ -69,7 +63,7 @@ export function KategoriMenu({
       </button>
 
       {open && (
-        <div className={`${popover} w-[min(26rem,calc(100vw-2rem))]`}>
+        <div className={`${popover} max-h-[min(34rem,calc(100vh-6rem))] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto`}>
           <ul className="grid grid-cols-2 gap-1">
             {KATEGORI.map((k) => {
               const Icon = ICONS[k.slug];

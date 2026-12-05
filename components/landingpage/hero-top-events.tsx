@@ -8,15 +8,10 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Guitar,
   MapPin,
   Megaphone,
-  Mic2,
-  Music2,
-  PartyPopper,
   ThumbsUp,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -35,8 +30,9 @@ import {
   potongTanggal,
   tampilPublik,
   totalTerjual,
-  type KategoriSlug,
+  jumlahKosong,
 } from "@/utils/kategori";
+import { KATEGORI_ICONS as ICONS } from "@/utils/kategoriIcons";
 import { cocokKota, kotaLabelDariSlug, kotaOptions, toKotaParam } from "@/utils/kota";
 import PromoTiket from "./promo-tiket";
 import styles from "./hero-top-events.module.css";
@@ -50,13 +46,6 @@ import styles from "./hero-top-events.module.css";
  */
 
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", display: "swap" });
-
-const ICONS: Record<KategoriSlug, LucideIcon> = {
-  konser: Music2,
-  festival: PartyPopper,
-  "musik-live": Mic2,
-  akustik: Guitar,
-};
 
 const railScroll =
   "flex items-start gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
@@ -434,7 +423,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
   const sinyalIds = sinyal && sinyal.userId === userId ? sinyal.eventIds : [];
 
   // Jumlah acara per kategori (draft & selesai tidak dihitung)
-  const jumlah: Record<KategoriSlug, number> = { konser: 0, festival: 0, "musik-live": 0, akustik: 0 };
+  const jumlah = jumlahKosong();
   events.forEach((e) => {
     if (cocokKota(e, kota) && (e.status === "aktif" || e.status === "ditutup")) jumlah[kategoriOf(e)] += 1;
   });
@@ -480,7 +469,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
           <div className={`${styles.display} ${styles.ribbonTrack}`}>
             {[0, 1].map((n) => (
               <span key={n} className={styles.ribbonItem}>
-                {Array.from({ length: 6 }, () => "Konser   /   Festival   /   Musik Live   /   Akustik   /   ").join("")}
+                {Array.from({ length: 3 }, () => `${KATEGORI.map((k) => k.label).join("   /   ")}   /   `).join("")}
               </span>
             ))}
           </div>

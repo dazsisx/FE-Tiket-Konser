@@ -363,6 +363,11 @@
 .foot { margin-top: auto; padding-top: 1.1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .tag { display: inline-block; padding: 0.22rem 0.65rem; border: 1.5px solid var(--paper-line); border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
 
+/* hitung mundur batas pembayaran */
+.timer { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; font-variant-numeric: tabular-nums; background: #fbe6b8; color: #6b4300; }
+.timer[data-urgent="true"] { background: #fde2e0; color: #9b1c1c; }
+.card .timer { padding: 0.2rem 0.6rem; font-size: 0.74rem; }
+
 /* lencana status di atas kertas */
 .status {
   --st-bg: rgba(29, 42, 39, 0.1);
