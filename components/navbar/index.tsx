@@ -8,7 +8,7 @@ import { Check, ChevronDown, Heart, History, LayoutDashboard, LogOut, Search,} f
 import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
 import { KATEGORI } from "@/utils/kategori";
-import { kotaOptions, toKotaParam } from "@/utils/kota";
+import { kotaPilihan, toKotaParam } from "@/utils/kota";
 import SearchBox from "./SearchBox";
 import { KategoriMenu, LokasiMenu, type Panel } from "./FilterMenus";
 import { useNavEvents } from "./useNavEvents";
@@ -102,7 +102,7 @@ export default function Navbar() {
   const navRef = useRef<HTMLElement>(null);
 
   const kota = toKotaParam(searchParams.get("kota"));
-  const kotaList = kotaOptions(events);
+  const kotaList = kotaPilihan(events);
   const kotaQs = kota ? `?kota=${kota}` : "";
   const profileOpen = panel === "profile";
 
@@ -188,7 +188,7 @@ export default function Navbar() {
 
           {/* Kategori & lokasi */}
           <div className="flex shrink-0 items-center gap-2 md:ml-1">
-            <KategoriMenu panel={panel} setPanel={setPanel} events={events} kota={kota} />
+            <KategoriMenu panel={panel} setPanel={setPanel} kota={kota} />
             <LokasiMenu panel={panel} setPanel={setPanel} events={events} kota={kota} onPick={pilihKota} />
           </div>
 

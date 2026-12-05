@@ -26,13 +26,10 @@ import {
   KATEGORI,
   bandingTerbaru,
   bandingTerlaris,
-  kategoriOf,
   potongTanggal,
   tampilPublik,
   totalTerjual,
-  jumlahKosong,
 } from "@/utils/kategori";
-import { KATEGORI_ICONS as ICONS } from "@/utils/kategoriIcons";
 import { cocokKota, kotaLabelDariSlug, kotaOptions, toKotaParam } from "@/utils/kota";
 import PromoTiket from "./promo-tiket";
 import styles from "./hero-top-events.module.css";
@@ -55,9 +52,6 @@ const railCard =
   "w-[60%] shrink-0 snap-start sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-64px)/5)]";
 
 const pad = (n: number) => String(n).padStart(2, "0");
-
-// Section "Jelajahi kategori" hanya tampil kalau kategori yang berisi minimal segini
-const MIN_KATEGORI_TAMPIL = 3;
 
 type IconType = ComponentType<{ size?: number; strokeWidth?: number }>;
 type IconMotion = "mega" | "thumb" | "clock";
@@ -422,15 +416,6 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
   // abaikan sinyal milik akun sebelumnya (mis. setelah logout lalu login sebagai orang lain)
   const sinyalIds = sinyal && sinyal.userId === userId ? sinyal.eventIds : [];
 
-  // Jumlah acara per kategori (draft & selesai tidak dihitung)
-  const jumlah = jumlahKosong();
-  events.forEach((e) => {
-    if (cocokKota(e, kota) && (e.status === "aktif" || e.status === "ditutup")) jumlah[kategoriOf(e)] += 1;
-  });
-
-  const kategoriAda = KATEGORI.filter(({ slug }) => jumlah[slug] > 0);
-  const tampilKategori = kategoriAda.length >= MIN_KATEGORI_TAMPIL;
-
   const banners = events.slice(0, 6);
   // Hanya acara yang juga tampil di /kategori/semua, supaya "Lihat semua" tidak menjanjikan isi yang berbeda
   const filtered = events.filter((e) => cocokKota(e, kota)).filter(tampilPublik);
@@ -476,48 +461,22 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
         </div>
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* ===== Kategori ===== */}
-          {(tampilKategori || kotaLabel) && (
+          {/* ===== Filter lokasi aktif (bisa dilepas) ===== */}
+          {kotaLabel && (
             <Reveal className="mt-10">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                {tampilKategori ? (
-                  <h2 className={`${styles.display} text-2xl font-extrabold tracking-wide text-[#1F2937] uppercase`}>
-                    Jelajahi kategori
-                  </h2>
-                ) : (
-                  <span />
-                )}
-                {kotaLabel ? (
-                  <button
-                    type="button"
-                    onClick={hapusKota}
-                    aria-label={`Hapus filter lokasi ${kotaLabel}`}
-                    className={styles.chip}
-                    aria-pressed="true"
-                  >
-                    <MapPin size={15} className={`${styles.pinBob} shrink-0`} aria-hidden="true" />
-                    <span className="truncate">{kotaLabel}</span>
-                    <X size={14} className={styles.chipX} aria-hidden="true" />
-                  </button>
-                ) : (
-                  <p className="text-sm text-[#6B7280]">Pilih jenis acara, atau saring lewat Lokasi di atas</p>
-                )}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={hapusKota}
+                  aria-label={`Hapus filter lokasi ${kotaLabel}`}
+                  className={styles.chip}
+                  aria-pressed="true"
+                >
+                  <MapPin size={15} className={`${styles.pinBob} shrink-0`} aria-hidden="true" />
+                  <span className="truncate">{kotaLabel}</span>
+                  <X size={14} className={styles.chipX} aria-hidden="true" />
+                </button>
               </div>
-
-              {tampilKategori && (
-                <div className={`${styles.cats} mt-4`}>
-                  {kategoriAda.map(({ label, slug }) => {
-                    const Icon = ICONS[slug];
-                    return (
-                      <Link key={slug} href={withKota(`/kategori/${slug}`)} className={styles.catChip}>
-                        <Icon size={16} strokeWidth={1.8} className={styles.catIcon} aria-hidden="true" />
-                        <span>{label}</span>
-                        <span className={styles.catChipCount}>{jumlah[slug]}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
             </Reveal>
           )}
 

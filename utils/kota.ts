@@ -42,6 +42,11 @@ const TEBAKAN: Array<[string, string]> = [
   ["samarinda", "Samarinda"],
   ["batam", "Batam"],
   ["manado", "Manado"],
+  ["pontianak", "Pontianak"],
+  ["banjarmasin", "Banjarmasin"],
+  ["pekanbaru", "Pekanbaru"],
+  ["padang", "Padang"],
+  ["bandar lampung", "Bandar Lampung"],
 ];
 
 const AWALAN = /^(kota administrasi|kota|kabupaten|kab\.?|dki)\s+/i;
@@ -115,4 +120,31 @@ export function kotaOptions(events: Kotaish[]): KotaOption[] {
     else map.set(slug, { slug, label, count: 1 });
   }
   return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "id"));
+}
+
+/**
+ * Kota yang selalu muncul di pilihan lokasi, walau belum ada acaranya (kota besar tujuan tur dan festival).
+ * Label HARUS sama dengan hasil kotaOf()/BE guessKota supaya acara di kota ini cocok dengan filternya.
+ * Menambah kota: tambah di sini; kota di luar daftar tetap muncul otomatis begitu ada acaranya.
+ */
+export const KOTA_POPULER = [
+  "Jakarta", "Bandung", "Surabaya", "Yogyakarta", "Bali", "Semarang",
+  "Medan", "Makassar", "Malang", "Surakarta", "Bogor", "Depok",
+  "Tangerang", "Bekasi", "Palembang", "Batam", "Balikpapan", "Samarinda",
+  "Pontianak", "Manado", "Banjarmasin", "Pekanbaru", "Padang", "Bandar Lampung",
+];
+
+export type KotaPilihan = { slug: string; label: string; /** false = belum ada acara di kota ini */ ada: boolean };
+
+/**
+ * Daftar untuk menu lokasi: kota yang punya acara dulu (terbanyak di atas), lalu kota populer
+ * yang belum punya acara sesuai urutan KOTA_POPULER.
+ */
+export function kotaPilihan(events: Kotaish[]): KotaPilihan[] {
+  const dariEvent = kotaOptions(events);
+  const slugAda = new Set(dariEvent.map((o) => o.slug));
+  return [
+    ...dariEvent.map((o) => ({ slug: o.slug, label: o.label, ada: true })),
+    ...KOTA_POPULER.map((label) => ({ slug: kotaSlug(label), label, ada: false })).filter((k) => !slugAda.has(k.slug)),
+  ];
 }

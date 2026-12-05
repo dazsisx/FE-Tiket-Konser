@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Mail, MapPin, Phone, ShieldCheck, Ticket } from "lucide-react";
@@ -49,6 +50,7 @@ function FacebookIcon(props: React.SVGProps<SVGSVGElement>) {
 // Hanya halaman yang benar-benar ada di app/.
 const exploreLinks = [
   { label: "Beranda", href: "/" },
+  { label: "Semua Acara", href: "/kategori/semua" },
   ...KATEGORI.map((k) => ({ label: k.label, href: `/kategori/${k.slug}` })),
 ];
 
@@ -99,11 +101,15 @@ const paymentMethods = [
   hasLogo: fs.existsSync(path.join(process.cwd(), "public", "payment", m.file)),
 }));
 
-function LinkColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
+/** `dua` = daftar dibagi dua lajur (mengalir ke bawah dulu), untuk daftar panjang seperti kategori. */
+function LinkColumn({ title, links, dua = false }: { title: string; links: { label: string; href: string }[]; dua?: boolean }) {
   return (
-    <nav aria-label={title}>
+    <nav aria-label={title} className={dua ? styles.colWide : undefined}>
       <h3 className={`${styles.display} ${styles.colTitle}`}>{title}</h3>
-      <ul className={styles.list}>
+      <ul
+        className={`${styles.list} ${dua ? styles.listCols : ""}`}
+        style={dua ? ({ "--rows": Math.ceil(links.length / 2) } as CSSProperties) : undefined}
+      >
         {links.map((item) => (
           <li key={item.href}>
             <Link href={item.href} className={styles.link}>
@@ -169,7 +175,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          <LinkColumn title="Jelajahi" links={exploreLinks} />
+          <LinkColumn title="Jelajahi" links={exploreLinks} dua />
           <LinkColumn title="Pesanan & Akun" links={orderLinks} />
 
           <div>

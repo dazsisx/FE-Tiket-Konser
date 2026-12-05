@@ -4,9 +4,9 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, LayoutGrid, MapPin } from "lucide-react";
 import type { EventItem } from "@/utils/api";
-import { KATEGORI, jumlahKosong, kategoriOf } from "@/utils/kategori";
+import { KATEGORI } from "@/utils/kategori";
 import { KATEGORI_ICONS as ICONS } from "@/utils/kategoriIcons";
-import { cocokKota, kotaLabelDariSlug, kotaOptions } from "@/utils/kota";
+import { kotaLabelDariSlug, kotaPilihan } from "@/utils/kota";
 
 export type Panel = "search" | "kategori" | "lokasi" | "profile" | null;
 
@@ -28,24 +28,14 @@ const popover =
 export function KategoriMenu({
   panel,
   setPanel,
-  events,
   kota,
 }: {
   panel: Panel;
   setPanel: (p: Panel) => void;
-  events: EventItem[];
   kota: string | null;
 }) {
   const open = panel === "kategori";
   const qs = kota ? `?kota=${kota}` : "";
-
-  const jumlah = useMemo(() => {
-    const m = jumlahKosong();
-    events.forEach((e) => {
-      if (cocokKota(e, kota)) m[kategoriOf(e)] += 1;
-    });
-    return m;
-  }, [events, kota]);
 
   return (
     <div className="relative hidden md:block">
@@ -63,8 +53,9 @@ export function KategoriMenu({
       </button>
 
       {open && (
-        <div className={`${popover} max-h-[min(34rem,calc(100vh-6rem))] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto`}>
-          <ul className="grid grid-cols-2 gap-1">
+        <div className={`${popover} max-h-[calc(100vh-6rem)] w-[26rem] overflow-y-auto lg:w-[40rem] xl:w-[54rem]`}>
+          {/* melebar ke samping (2/3/4 kolom) supaya daftar kategori tidak memanjang ke bawah */}
+          <ul className="grid grid-cols-2 gap-1 lg:grid-cols-3 xl:grid-cols-4">
             {KATEGORI.map((k) => {
               const Icon = ICONS[k.slug];
               return (
@@ -72,17 +63,14 @@ export function KategoriMenu({
                   <Link
                     href={`/kategori/${k.slug}${qs}`}
                     onClick={() => setPanel(null)}
-                    className="group flex h-full gap-3 rounded-xl p-3 transition-colors hover:bg-[#F6F1E4]"
+                    className="group flex h-full items-center gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-[#F6F1E4]"
                   >
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E7E2D6] text-[#0F766E] transition-colors group-hover:border-[#0F766E]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E7E2D6] text-[#0F766E] transition-colors group-hover:border-[#0F766E]">
                       <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
                     </span>
-                    <span className="min-w-0">
+                    <span className="flex min-w-0 items-center">
                       <span className={`block text-lg leading-none font-extrabold tracking-wide uppercase text-[#1F2937] ${DISPLAY}`}>
                         {k.label}
-                      </span>
-                      <span className="mt-1 block text-xs text-[#6B7280]">
-                        {jumlah[k.slug] > 0 ? `${jumlah[k.slug]} acara` : "Belum ada acara"}
                       </span>
                     </span>
                   </Link>
@@ -119,7 +107,7 @@ export function LokasiMenu({
   onPick: (slug: string | null) => void;
 }) {
   const open = panel === "lokasi";
-  const options = useMemo(() => kotaOptions(events), [events]);
+  const options = useMemo(() => kotaPilihan(events), [events]);
   const label = kota ? (options.find((o) => o.slug === kota)?.label ?? kotaLabelDariSlug(kota)) : null;
 
   return (
@@ -138,25 +126,23 @@ export function LokasiMenu({
       </button>
 
       {open && (
-        <div className={`${popover} w-72`}>
+        <div className={`${popover} w-[22rem] lg:w-[33rem] xl:w-[44rem]`}>
           <p className="px-3 pt-2 pb-1 text-[11px] font-bold tracking-[0.14em] text-[#8B8472] uppercase">Pilih lokasi</p>
-          <ul className="max-h-72 overflow-y-auto">
+          {/* melebar ke samping (2/3/4 kolom) supaya daftar kota tidak memanjang ke bawah */}
+          <ul className="grid max-h-[min(24rem,calc(100vh-8rem))] grid-cols-2 gap-x-1 overflow-y-auto lg:grid-cols-3 xl:grid-cols-4">
             <li>
-              <KotaRow selected={!kota} onClick={() => onPick(null)} count={events.length}>
+              <KotaRow selected={!kota} onClick={() => onPick(null)}>
                 Semua lokasi
               </KotaRow>
             </li>
             {options.map((o) => (
               <li key={o.slug}>
-                <KotaRow selected={kota === o.slug} onClick={() => onPick(o.slug)} count={o.count}>
+                <KotaRow selected={kota === o.slug} onClick={() => onPick(o.slug)} muted={!o.ada}>
                   {o.label}
                 </KotaRow>
               </li>
             ))}
           </ul>
-          {options.length === 0 && (
-            <p className="px-3 py-3 text-sm text-[#6B7280]">Daftar kota muncul setelah ada acara.</p>
-          )}
         </div>
       )}
     </div>
@@ -165,12 +151,13 @@ export function LokasiMenu({
 
 function KotaRow({
   selected,
-  count,
+  muted = false,
   onClick,
   children,
 }: {
   selected: boolean;
-  count: number;
+  /** kota populer yang belum punya acara: tampil lebih pudar, tetap bisa dipilih */
+  muted?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -179,15 +166,14 @@ function KotaRow({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-[#F6F1E4] ${
-        selected ? "font-bold text-[#0F766E]" : "font-medium text-[#1F2937]"
+      className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-[#F6F1E4] ${
+        selected ? "font-bold text-[#0F766E]" : muted ? "font-medium text-[#8B8472]" : "font-medium text-[#1F2937]"
       }`}
     >
       <span className="flex h-4 w-4 shrink-0 items-center justify-center">
         {selected && <Check size={15} strokeWidth={2.5} aria-hidden="true" />}
       </span>
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      <span className="text-xs font-normal text-[#8B8472]">{count}</span>
     </button>
   );
 }
