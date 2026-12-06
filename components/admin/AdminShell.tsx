@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarDays, ClipboardList, FileText, LayoutDashboard, LogOut, Menu, Music2, ScanLine, Wallet, X } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, FileText, LayoutDashboard, LogOut, Menu, Music2, ScanLine, ScrollText, UserCog, Wallet, X } from "lucide-react";
 
-type AdminSection = "artists" | "events" | "orders" | "scan" | "loket-laporan" | "loket-shift";
+type AdminSection = "artists" | "events" | "orders" | "scan" | "sales-report" | "loket-laporan" | "loket-shift" | "accounts" | "audit";
 
 const navigation = [
   { label: "Ringkasan", href: "/admin", icon: LayoutDashboard },
@@ -13,8 +13,11 @@ const navigation = [
   { label: "Acara & Tiket", href: "/admin/events", icon: CalendarDays, section: "events" as const },
   { label: "Pesanan", href: "/admin/orders", icon: ClipboardList, section: "orders" as const },
   { label: "Pindai Tiket", href: "/admin/scan", icon: ScanLine, section: "scan" as const },
+  { label: "Laporan Penjualan", href: "/admin/laporan", icon: BarChart3, section: "sales-report" as const },
   { label: "Laporan Loket", href: "/admin/loket/laporan", icon: FileText, section: "loket-laporan" as const },
   { label: "Shift Kasir", href: "/admin/loket/shift", icon: Wallet, section: "loket-shift" as const },
+  { label: "Akun & Petugas", href: "/admin/accounts", icon: UserCog, section: "accounts" as const },
+  { label: "Log Aktivitas", href: "/admin/audit", icon: ScrollText, section: "audit" as const },
 ];
 
 export default function AdminShell({
@@ -34,7 +37,7 @@ export default function AdminShell({
   return (
     <div className="min-h-screen bg-[#F7FAF8] text-[#1F2937]">
       {sidebarOpen && <button type="button" aria-label="Tutup menu" className="fixed inset-0 z-30 bg-[#1F2937]/30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E5E7EB] bg-white px-5 py-6 transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r border-[#E5E7EB] bg-white px-5 py-6 transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center justify-between px-2">
           <Link href="/admin" aria-label="DR Star Admin" className="flex items-center gap-2">
             <Image src="/logobaru.png" alt="DR Star" width={180} height={180} priority className="h-12 w-auto object-contain" />
@@ -42,7 +45,7 @@ export default function AdminShell({
           </Link>
           <button type="button" className="lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Tutup sidebar"><X size={20} /></button>
         </div>
-        <p className="mt-12 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9CA3AF]">Workspace</p>
+        <p className="mt-8 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9CA3AF]">Workspace</p>
         <nav aria-label="Navigasi admin" className="mt-3 space-y-1">
           {navigation.map(({ label, href, icon: Icon, section }) => {
             const isActive = section === active;

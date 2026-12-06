@@ -6,16 +6,21 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
+  BarChart3,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
+  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
   Music2,
   ScanLine,
+  ScrollText,
   Ticket,
+  UserCog,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -32,6 +37,11 @@ const menuItems = [
   { label: "Acara & Tiket", icon: CalendarDays, href: "/admin/events" },
   { label: "Pesanan", icon: ClipboardList, href: "/admin/orders" },
   { label: "Pindai Tiket", icon: ScanLine, href: "/admin/scan" },
+  { label: "Laporan Penjualan", icon: BarChart3, href: "/admin/laporan" },
+  { label: "Laporan Loket", icon: FileText, href: "/admin/loket/laporan" },
+  { label: "Shift Kasir", icon: Wallet, href: "/admin/loket/shift" },
+  { label: "Akun & Petugas", icon: UserCog, href: "/admin/accounts" },
+  { label: "Log Aktivitas", icon: ScrollText, href: "/admin/audit" },
 ];
 
 // Status di database: draft | aktif | ditutup | selesai
@@ -132,6 +142,7 @@ export default function AdminDashboard() {
         <div className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8">
           <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm font-semibold text-[#F59E0B]">RINGKASAN OPERASIONAL</p><h2 className="mt-1 text-3xl font-bold tracking-tight">Hari ini di DR Star</h2><p className="mt-2 text-sm text-[#6B7280]">Pantau acara dan transaksi yang perlu ditindaklanjuti.</p></div><Link href="/admin/events" className="flex w-fit items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(15,118,110,0.18)]">Kelola acara <ArrowUpRight size={16} /></Link></div>
           {error && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+          {!!summary?.refund_tertunda && <div role="status" className="mb-6 flex flex-col justify-between gap-2 rounded-xl border border-amber-200 bg-[#FFFCF4] px-4 py-3 text-sm text-[#8A5A13] sm:flex-row sm:items-center"><span><b>{summary.refund_tertunda.toLocaleString("id-ID")} refund belum selesai.</b> Pesanan sudah dibatalkan tetapi dana pembeli belum terkonfirmasi kembali.</span><Link href="/admin/orders" className="font-bold underline">Tindak lanjuti di Pesanan</Link></div>}
           {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1, 2, 3, 4].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-white" />)}</div> : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard label="Pendapatan lunas" value={formatRupiah(summary?.total_pendapatan ?? 0)} detail={`${summary?.pesanan_lunas ?? 0} pesanan berhasil${summary?.pendapatan_offline ? ` · ${formatRupiah(summary.pendapatan_offline)} dari loket offline` : ""}`} icon={Ticket} />

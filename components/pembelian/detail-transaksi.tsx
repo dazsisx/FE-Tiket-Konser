@@ -127,7 +127,7 @@ export default function DetailTransaksi({ order, onClose }: { order: PesananRiwa
             </ul>
           )}
 
-          <p className={styles.modalExplain}>{penjelasan[status.key]}</p>
+          <p className={styles.modalExplain}>{status.key === "ditolak" && order.dibatalkan_pada ? (order.refund_status === "berhasil" || order.refund_status === "tunai" ? "Pesanan ini dibatalkan dan dananya sudah dikembalikan. Tiketnya tidak berlaku lagi." : "Pesanan ini dibatalkan dan tiketnya tidak berlaku lagi. Pengembalian dana sedang diproses; hubungi penyelenggara bila belum diterima.") : penjelasan[status.key]}</p>
 
           <dl className={styles.rows} style={{ marginTop: "1.1rem" }}>
             {rows.map(([label, value]) => (

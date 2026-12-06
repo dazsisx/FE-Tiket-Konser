@@ -53,7 +53,26 @@ export type PesananAdmin = {
   kategori_tiket?: { nama_kelas: string; harga: string; area?: string | null };
   /** Petugas loket yang mencatat transaksi offline (null untuk pesanan online). */
   petugas?: { id: number; nama: string } | null;
+  /** Pembayaran: ID order Midtrans (kosong = pembayaran manual lama). */
+  gateway_order_id?: string | null;
+  /** Siapa yang menyetujui/menolak pembayaran secara manual, kapan, dan catatannya. */
+  verifikator?: { id: number; nama: string } | null;
+  diverifikasi_pada?: string | null;
+  catatan_verifikasi?: string | null;
+  /** Pembatalan (void/refund): terisi bila pesanan dibatalkan. */
+  dibatalkan_pada?: string | null;
+  alasan_batal?: string | null;
+  pembatal?: { id: number; nama: string } | null;
+  /** Pengembalian dana: tunai | menunggu | manual | berhasil (kosong = tidak ada refund). */
+  refund_status?: RefundStatus | null;
+  refund_jumlah?: string | null;
+  refund_pada?: string | null;
+  refund_ref?: string | null;
+  refund_catatan?: string | null;
+  pengembali?: { id: number; nama: string } | null;
 };
+
+export type RefundStatus = "tunai" | "menunggu" | "manual" | "berhasil";
 
 export type EventItem = {
   id: number;
@@ -89,6 +108,8 @@ export type AdminDashboard = {
     total_pendapatan: number;
     total_pesanan_offline?: number;
     pendapatan_offline?: number;
+    /** Pesanan batal yang dananya belum selesai dikembalikan (refund menunggu/manual). */
+    refund_tertunda?: number;
   };
   top_event: Array<EventItem & {
     kategori_tiket?: Array<Pick<KategoriTiket, "nama_kelas" | "kuota" | "terjual">>;
@@ -302,12 +323,161 @@ export async function deleteTicketCategory(id: number): Promise<void> {
   await apiFetch<ApiMessageResponse>(`/kategori-tiket/${id}`, { method: "DELETE" });
 }
 
-export async function verifyAdminOrder(id: number, action: "setujui" | "tolak"): Promise<PesananAdmin> {
+export async function verifyAdminOrder(id: number, action: "setujui" | "tolak", catatan?: string): Promise<PesananAdmin> {
   const res = await apiFetch<ApiItemResponse<PesananAdmin>>(`/pesanan/${id}/verifikasi`, {
     method: "PATCH",
-    body: JSON.stringify({ aksi: action }),
+    body: JSON.stringify({ aksi: action, ...(catatan ? { catatan } : {}) }),
   });
   return res.data;
+}
+
+/** POST /api/pesanan/:id/refund — batalkan + refund pesanan online lunas. Tanpa `alasan` = coba ulang refund yang masih "menunggu". */
+export async function refundAdminOrder(id: number, alasan?: string): Promise<{ message: string; data: PesananAdmin }> {
+  const res = await apiFetch<ApiDataResponse<PesananAdmin>>(`/pesanan/${id}/refund`, {
+    method: "POST",
+    body: JSON.stringify(alasan ? { alasan } : {}),
+  });
+  return { message: res.message, data: res.data };
+}
+
+/** POST /api/pesanan/:id/refund/selesai — tandai refund menunggu/manual sudah selesai (dana sudah dikembalikan). */
+export async function markRefundDone(id: number, referensi: string, catatan?: string): Promise<PesananAdmin> {
+  const res = await apiFetch<ApiDataResponse<PesananAdmin>>(`/pesanan/${id}/refund/selesai`, {
+    method: "POST",
+    body: JSON.stringify({ referensi, ...(catatan ? { catatan } : {}) }),
+  });
+  return res.data;
+}
+
+// ===== Admin utama: akun, log aktivitas, laporan semua kanal (/api/admin/*) =====
+
+export type AkunRole = "admin" | "admin_offline" | "pelanggan";
+
+export type AkunAdmin = {
+  id: number;
+  nama: string;
+  email: string;
+  no_telepon: string | null;
+  role: AkunRole;
+  aktif: boolean;
+  terakhir_login_pada: string | null;
+  dibuat_pada: string;
+  jumlah_pesanan?: number;
+  total_belanja?: number;
+  jumlah_transaksi_offline?: number;
+  shift_terbuka_id?: number;
+  jumlah_event_ditugaskan?: number;
+};
+
+export type AkunListResponse = {
+  success: boolean;
+  total: number;
+  page: number;
+  limit: number;
+  total_halaman: number;
+  ringkasan: { pelanggan: number; petugas_aktif: number; petugas_nonaktif: number; admin: number };
+  data: AkunAdmin[];
+};
+
+export type AkunFilter = { role?: "petugas" | "pelanggan" | "admin"; status?: "aktif" | "nonaktif"; q?: string; page?: number; limit?: number };
+
+export async function fetchAkun(filter: AkunFilter = {}): Promise<AkunListResponse> {
+  return apiFetch<AkunListResponse>(`/admin/akun${toQuery({ ...filter })}`);
+}
+
+export type AkunPetugasInput = { nama: string; email: string; no_telepon?: string; password?: string };
+
+/** `password_sementara` hanya ada bila password dibuatkan sistem; tampilkan sekali. */
+export async function createPetugasAccount(input: AkunPetugasInput): Promise<{ data: AkunAdmin; password_sementara?: string }> {
+  const res = await apiFetch<{ data: AkunAdmin; password_sementara?: string }>("/admin/akun", { method: "POST", body: JSON.stringify(input) });
+  return { data: res.data, password_sementara: res.password_sementara };
+}
+
+export async function updatePetugasAccount(id: number, input: Partial<Omit<AkunPetugasInput, "password">>): Promise<AkunAdmin> {
+  const res = await apiFetch<ApiItemResponse<AkunAdmin>>(`/admin/akun/${id}`, { method: "PATCH", body: JSON.stringify(input) });
+  return res.data;
+}
+
+export async function deactivateAccount(id: number, alasan: string): Promise<AkunAdmin> {
+  const res = await apiFetch<ApiItemResponse<AkunAdmin>>(`/admin/akun/${id}/nonaktifkan`, { method: "POST", body: JSON.stringify({ alasan }) });
+  return res.data;
+}
+
+export async function activateAccount(id: number): Promise<AkunAdmin> {
+  const res = await apiFetch<ApiItemResponse<AkunAdmin>>(`/admin/akun/${id}/aktifkan`, { method: "POST", body: JSON.stringify({}) });
+  return res.data;
+}
+
+export async function resetPetugasPassword(id: number, password?: string): Promise<{ data: AkunAdmin; password_sementara?: string }> {
+  const res = await apiFetch<{ data: AkunAdmin; password_sementara?: string }>(`/admin/akun/${id}/reset-password`, {
+    method: "POST",
+    body: JSON.stringify(password ? { password } : {}),
+  });
+  return { data: res.data, password_sementara: res.password_sementara };
+}
+
+export type AuditEntry = {
+  id: number;
+  waktu: string;
+  user_id: number | null;
+  user_nama: string | null;
+  user_role: string | null;
+  aksi: string;
+  entitas: string;
+  entitas_id: number | null;
+  ringkasan: string;
+  sebelum: Record<string, unknown> | null;
+  sesudah: Record<string, unknown> | null;
+  ip: string | null;
+};
+
+export type AuditFilter = { entitas?: string; aksi?: string; user_id?: number | string; dari?: string; sampai?: string; q?: string; page?: number; limit?: number };
+
+export type AuditListResponse = { success: boolean; total: number; page: number; limit: number; total_halaman: number; data: AuditEntry[] };
+
+export async function fetchAudit(filter: AuditFilter = {}): Promise<AuditListResponse> {
+  return apiFetch<AuditListResponse>(`/admin/audit${toQuery({ ...filter })}`);
+}
+
+export type SalesReportFilter = { dari?: string; sampai?: string; event_id?: number | string; channel?: "semua" | "online" | "offline" };
+
+export type SalesReport = {
+  periode: { dari: string | null; sampai: string | null; zona: string };
+  filter: { channel: string; event_id: number | null };
+  total: LaporanBaris;
+  per_kanal: (LaporanBaris & { kanal: "online" | "offline" })[];
+  per_metode: (LaporanBaris & { metode: "tunai" | "midtrans" | "transfer_manual" })[];
+  per_event: (LaporanBaris & { event_id: number; nama_event: string })[];
+  per_kategori: (LaporanBaris & { event_id: number; nama_event: string; kategori_tiket_id: number; nama_kelas: string })[];
+  per_hari: (LaporanBaris & { tanggal: string; pendapatan_online: number; pendapatan_offline: number })[];
+  /** Pesanan yang dibuat pada periode lalu dibatalkan (tidak masuk pendapatan). */
+  dibatalkan: LaporanBaris;
+  /** Uang yang dikembalikan pada periode (menurut waktu pembatalan), per status refund. */
+  refund: LaporanBaris & { per_status: (LaporanBaris & { status: RefundStatus })[]; belum_selesai: number };
+};
+
+export async function fetchSalesReport(filter: SalesReportFilter = {}): Promise<SalesReport> {
+  const res = await apiFetch<ApiItemResponse<SalesReport>>(`/admin/laporan${toQuery({ ...filter })}`);
+  return res.data;
+}
+
+/** GET /api/admin/laporan/csv — jenis "penjualan" (pesanan lunas) atau "refund". */
+export async function downloadSalesReportCsv(
+  filter: SalesReportFilter = {},
+  jenis: "penjualan" | "refund" = "penjualan"
+): Promise<{ blob: Blob; filename: string }> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE_URL}/admin/laporan/csv${toQuery({ ...filter, jenis })}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || `Request gagal (status ${res.status})`);
+  }
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `laporan-${jenis}.csv`;
+  return { blob: await res.blob(), filename };
 }
 
 // ===== Admin Offline (/api/offline/*, role admin_offline atau admin) =====
@@ -1021,6 +1191,9 @@ export type PesananRiwayat = {
   order_type?: "online" | "offline";
   /** ISO waktu batas pembayaran; null jika pesanan tidak (lagi) menunggu pembayaran. */
   batas_bayar?: string | null;
+  /** Terisi bila pesanan sudah lunas lalu dibatalkan/di-refund (status_bayar jadi "ditolak"). */
+  dibatalkan_pada?: string | null;
+  refund_status?: RefundStatus | null;
   createdAt?: string;
   created_at?: string;
   event?: {

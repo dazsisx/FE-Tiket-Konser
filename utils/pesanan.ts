@@ -56,7 +56,7 @@ export function statusLabel(key: StatusKey): string {
   return INFO[key].label;
 }
 
-type StatusInput = Pick<PesananRiwayat, "status_bayar" | "bukti_bayar"> & { batas_bayar?: string | null };
+type StatusInput = Pick<PesananRiwayat, "status_bayar" | "bukti_bayar"> & { batas_bayar?: string | null; dibatalkan_pada?: string | null };
 
 /** Sisa waktu bayar dalam milidetik (negatif = lewat). null jika pesanan tidak punya batas bayar aktif. */
 export function sisaWaktuBayar(p: StatusInput, now: number = Date.now()): number | null {
@@ -92,6 +92,9 @@ export function statusOf(p: StatusInput, now?: number): StatusInfo {
     default:
       key = p.bukti_bayar ? "menunggu-verifikasi" : "menunggu-pembayaran";
   }
+  // Pesanan lunas yang dibatalkan/di-refund admin: tetap berkunci "ditolak" (filter & tombol pesan ulang sama), tetapi
+  // pembeli melihat "Dibatalkan", bukan "Ditolak" yang menyiratkan pembayarannya bermasalah.
+  if (key === "ditolak" && p.dibatalkan_pada) return { key, ...INFO[key], label: "Dibatalkan" };
   return { key, ...INFO[key] };
 }
 
