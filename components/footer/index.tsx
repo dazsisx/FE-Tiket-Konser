@@ -2,11 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight, Mail, MapPin, Phone, ShieldCheck, Ticket } from "lucide-react";
 import { Big_Shoulders, Instrument_Sans } from "next/font/google";
 import { KATEGORI } from "@/utils/kategori";
 import styles from "./footer.module.css";
+import LokinLogo from "@/components/ui/LokinLogo";
 
 // Font yang sama dengan halaman kategori & pembelian.
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -132,7 +132,7 @@ export default function Footer() {
         {/* ===== tiket ajakan ===== */}
         <section className={styles.stub} aria-label="Cari event">
           <div>
-            <p className={styles.stubKicker}>DR Star · Tiket Konser</p>
+            <p className={styles.stubKicker}>Lok-in · Tiket Konser</p>
             <h2 className={`${styles.display} ${styles.stubTitle}`}>Panggung berikutnya menunggumu.</h2>
           </div>
           <div className={styles.stubActions}>
@@ -148,8 +148,8 @@ export default function Footer() {
         {/* ===== kolom ===== */}
         <div className={styles.grid}>
           <div className={styles.brand}>
-            <Link href="/" className={styles.logo} aria-label="DR Star — ke beranda">
-              <Image src="/logobaru.png" alt="DR Star" width={240} height={68} className={styles.logoImg} />
+            <Link href="/" className={styles.logo} aria-label="Lok-in — ke beranda">
+              <LokinLogo className={styles.logoImg} variant="light" />
             </Link>
             <p className={styles.tagline}>
               Temukan dan pesan konser favoritmu dengan pengalaman yang cepat, aman, dan nyaman.
@@ -231,7 +231,7 @@ export default function Footer() {
 
         {/* ===== bawah ===== */}
         <div className={styles.bottom}>
-          <p>© 2026 DR Star. Hak cipta dilindungi.</p>
+          <p>© 2026 Lok-in. Hak cipta dilindungi.</p>
           <div className={styles.bottomLinks}>
             <Link href="/privacy" className={styles.bottomLink}>Kebijakan Privasi</Link>
             <Link href="/terms" className={styles.bottomLink}>Ketentuan Layanan</Link>

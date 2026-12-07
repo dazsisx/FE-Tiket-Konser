@@ -6,6 +6,7 @@ import { useId, type CSSProperties, type ReactNode } from "react";
 import { ArrowLeft, type LucideIcon } from "lucide-react";
 import { Big_Shoulders, Instrument_Sans } from "next/font/google";
 import styles from "./auth.module.css";
+import LokinLogo from "@/components/ui/LokinLogo";
 
 // Font sama dengan landing, kategori, wishlist, dan pembelian.
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -27,7 +28,7 @@ type Props = {
   children: ReactNode;
 };
 
-const RIBBON = ["Tiket Konser", "DR Star", "Konser Favoritmu", "Tanpa Ribet"];
+const RIBBON = ["Tiket Konser", "Lok-in", "Konser Favoritmu", "Tanpa Ribet"];
 
 /**
  * Kerangka halaman masuk/daftar: poster di kiri, formulir di kanan dalam
@@ -117,7 +118,7 @@ export default function AuthShell({
                     lengthAdjust="spacing"
                     style={{ textTransform: "uppercase" }}
                   >
-                    <textPath href={`#${ringId}`}>Tiket Konser • DR Star • Tiket Konser • DR Star •</textPath>
+                    <textPath href={`#${ringId}`}>Tiket Konser • Lok-in • Tiket Konser • Lok-in •</textPath>
                   </text>
                 </svg>
               </div>
@@ -142,15 +143,8 @@ export default function AuthShell({
           {/* ---------- tiket / formulir ---------- */}
           <section className={styles.ticket}>
             <div className={styles.stub}>
-              <Link href="/" className={styles.logo} aria-label="DR Star — ke beranda">
-                <Image
-                  src="/logobaru.png"
-                  alt="DR Star"
-                  width={707}
-                  height={353}
-                  priority
-                  className={styles.logoImg}
-                />
+              <Link href="/" className={styles.logo} aria-label="Lok-in — ke beranda">
+                <LokinLogo className={styles.logoImg} />
               </Link>
               <span className={styles.stubTag}>{ticketTag}</span>
             </div>

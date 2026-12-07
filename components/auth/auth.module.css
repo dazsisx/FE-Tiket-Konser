@@ -277,7 +277,7 @@ font-size: clamp(4rem, 7vw, 7.5rem);
 }
 .logo { display: inline-flex; border-radius: 0.5rem; }
 .logo:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.logoImg { height: 3rem; width: auto; margin: -0.4rem 0 -0.4rem -0.7rem; }
+.logoImg { height: 2.75rem; width: auto; }
 .stubTag {
   display: inline-flex;
   align-items: center;

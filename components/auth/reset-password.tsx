@@ -10,6 +10,7 @@ import { resetPassword } from "@/utils/api";
 import TextField from "@/components/ui/TextField";
 import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
+import LokinLogo from "@/components/ui/LokinLogo";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -112,20 +113,13 @@ export default function ResetPasswordPage() {
             href="/"
             className="absolute top-10 left-10 flex w-fit shrink-0 items-center xl:top-16 xl:left-16"
           >
-            <Image
-              src="/logobaru.png"
-              alt="DR Star"
-              width={160}
-              height={160}
-              priority
-              className="h-11 w-auto object-contain"
-            />
+            <LokinLogo className="h-11 w-auto object-contain" />
           </Link>
 
           <div className="relative mx-auto aspect-[4/5] h-[38vh] max-h-[380px] w-auto">
             <Image
               src="/ballonbaru1.png"
-              alt="Ilustrasi DR Star"
+              alt="Ilustrasi Lok-in"
               fill
               priority
               className="object-contain"
@@ -137,8 +131,7 @@ export default function ResetPasswordPage() {
               Satu langkah lagi menuju akun kamu.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
-              Buat kata sandi baru yang kuat untuk menjaga keamanan akun DR
-              Star kamu.
+              Buat kata sandi baru yang kuat untuk menjaga keamanan akun Lok-in kamu.
             </p>
           </div>
         </div>
@@ -146,14 +139,7 @@ export default function ResetPasswordPage() {
         {/* Right: form card */}
         <div className="flex h-full flex-col items-center justify-center overflow-y-auto px-6 py-6 sm:px-10">
           <Link href="/" className="mb-6 flex shrink-0 items-center lg:hidden">
-            <Image
-              src="/logobaru.png"
-              alt="DR Star"
-              width={160}
-              height={160}
-              priority
-              className="h-10 w-auto object-contain"
-            />
+            <LokinLogo className="h-10 w-auto object-contain" />
           </Link>
 
           <div className="w-full max-w-[440px] rounded-[24px] border border-[#E5E7EB] bg-white p-6 shadow-[0_20px_60px_rgba(31,41,55,0.08)] sm:p-8">

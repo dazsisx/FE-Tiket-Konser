@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
       kicker="Pulihkan akun"
       title="Lupa Sandi"
       tagline="Lupa kata sandi bisa terjadi pada siapa saja."
-      blurb="Kami bantu kamu masuk kembali ke akun DR Star dalam beberapa langkah singkat."
+      blurb="Kami bantu kamu masuk kembali ke akun Lok-in dalam beberapa langkah singkat."
       perks={PERKS}
       ticketTag="Atur ulang sandi"
     >

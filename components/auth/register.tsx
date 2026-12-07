@@ -67,7 +67,7 @@ export default function RegisterPage() {
       kicker="Anggota baru"
       title="Daftar"
       tagline="Gabung dan jangan lewatkan konser favoritmu."
-      blurb="Satu akun untuk memesan tiket ke seluruh konser favoritmu di DR Star."
+      blurb="Satu akun untuk memesan tiket ke seluruh konser favoritmu di Lok-in."
       perks={PERKS}
       ticketTag="Akun baru"
     >

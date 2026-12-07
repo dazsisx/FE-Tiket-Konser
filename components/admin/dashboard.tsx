@@ -30,6 +30,7 @@ import {
   getImageUrl,
   type AdminDashboard as AdminDashboardData,
 } from "@/utils/api";
+import LokinLogo from "@/components/ui/LokinLogo";
 
 const menuItems = [
   { label: "Ringkasan", icon: LayoutDashboard, href: "/admin", active: true },
@@ -104,15 +105,8 @@ export default function AdminDashboard() {
       {sidebarOpen && <button aria-label="Tutup menu" className="fixed inset-0 z-30 bg-[#1F2937]/30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E5E7EB] bg-white px-5 py-6 transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center justify-between px-2">
-          <Link href="/admin" aria-label="DR Star Admin" className="flex items-center gap-2">
-            <Image
-              src="/logobaru.png"
-              alt="DR Star"
-              width={180}
-              height={180}
-              priority
-              className="h-12 w-auto object-contain"
-            />
+          <Link href="/admin" aria-label="Lok-in Admin" className="flex items-center gap-2">
+            <LokinLogo className="h-12 w-auto object-contain" />
             <span className="text-xs font-bold tracking-[0.16em] text-[#9CA3AF]">ADMIN</span>
           </Link>
           <button className="lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Tutup sidebar"><X size={20} /></button>
@@ -135,12 +129,12 @@ export default function AdminDashboard() {
       <main className="lg:ml-64">
         <header className="flex h-20 items-center justify-between border-b border-[#E5E7EB] bg-white px-5 sm:px-8">
           <button className="lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Buka menu"><Menu size={22} /></button>
-          <div className="hidden lg:block"><p className="text-sm text-[#6B7280]">Selamat datang kembali,</p><h1 className="text-lg font-bold">Panel kendali DR Star</h1></div>
+          <div className="hidden lg:block"><p className="text-sm text-[#6B7280]">Selamat datang kembali,</p><h1 className="text-lg font-bold">Panel kendali Lok-in</h1></div>
           <div className="ml-auto flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-bold">{user.nama}</p><p className="text-xs text-[#9CA3AF]">Administrator</p></div><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F766E] text-sm font-bold text-white">{initials}</span></div>
         </header>
 
         <div className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8">
-          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm font-semibold text-[#F59E0B]">RINGKASAN OPERASIONAL</p><h2 className="mt-1 text-3xl font-bold tracking-tight">Hari ini di DR Star</h2><p className="mt-2 text-sm text-[#6B7280]">Pantau acara dan transaksi yang perlu ditindaklanjuti.</p></div><Link href="/admin/events" className="flex w-fit items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(15,118,110,0.18)]">Kelola acara <ArrowUpRight size={16} /></Link></div>
+          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm font-semibold text-[#F59E0B]">RINGKASAN OPERASIONAL</p><h2 className="mt-1 text-3xl font-bold tracking-tight">Hari ini di Lok-in</h2><p className="mt-2 text-sm text-[#6B7280]">Pantau acara dan transaksi yang perlu ditindaklanjuti.</p></div><Link href="/admin/events" className="flex w-fit items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(15,118,110,0.18)]">Kelola acara <ArrowUpRight size={16} /></Link></div>
           {error && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
           {!!summary?.refund_tertunda && <div role="status" className="mb-6 flex flex-col justify-between gap-2 rounded-xl border border-amber-200 bg-[#FFFCF4] px-4 py-3 text-sm text-[#8A5A13] sm:flex-row sm:items-center"><span><b>{summary.refund_tertunda.toLocaleString("id-ID")} refund belum selesai.</b> Pesanan sudah dibatalkan tetapi dana pembeli belum terkonfirmasi kembali.</span><Link href="/admin/orders" className="font-bold underline">Tindak lanjuti di Pesanan</Link></div>}
           {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1, 2, 3, 4].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-white" />)}</div> : (

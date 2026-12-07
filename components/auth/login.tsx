@@ -73,8 +73,8 @@ export default function LoginPage({ adminOnly = false }: { adminOnly?: boolean }
       }
       blurb={
         adminOnly
-          ? "Portal internal DR Star untuk tim pengelola acara."
-          : "Satu akun untuk memesan tiket ke seluruh konser favoritmu di DR Star."
+          ? "Portal internal Lok-in untuk tim pengelola acara."
+          : "Satu akun untuk memesan tiket ke seluruh konser favoritmu di Lok-in."
       }
       perks={adminOnly ? STAFF_PERKS : CUSTOMER_PERKS}
       ticketTag={adminOnly ? "Portal staf" : "Akun pelanggan"}

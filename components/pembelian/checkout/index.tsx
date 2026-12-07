@@ -371,7 +371,7 @@ function CheckoutContent() {
                         <Link href="/terms" target="_blank" rel="noopener noreferrer">
                           Syarat &amp; Ketentuan
                         </Link>{" "}
-                        yang berlaku di DR Star.
+                        yang berlaku di Lok-in.
                       </span>
                     </label>
                     <label className={styles.agree} data-checked={agreePrivacy}>
@@ -385,7 +385,7 @@ function CheckoutContent() {
                         <Link href="/privacy" target="_blank" rel="noopener noreferrer">
                           Kebijakan Privasi &amp; Pemrosesan Data
                         </Link>{" "}
-                        DR Star.
+                        Lok-in.
                       </span>
                     </label>
                   </div>

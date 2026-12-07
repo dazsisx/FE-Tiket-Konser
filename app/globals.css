@@ -4,7 +4,7 @@
   --background: #FFFBF5;   /* Ivory */
   --foreground: #1F2937;   /* Charcoal */
 
-  /* ===== DR Star Design Tokens ===== */
+  /* ===== Lok-in Design Tokens ===== */
   --color-primary: #0F766E;        /* Emerald */
   --color-primary-hover: #0D9488;
   --color-secondary: #6EE7B7;      /* Mint */
@@ -71,4 +71,38 @@ body {
   .nav-ph {
     animation: none;
   }
+}
+
+/* ===== Logo Lok-in: pin & huruf melompat saat hover ===== */
+.lokin-logo .lk-pin,
+.lokin-logo .lk-ch {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes lk-pin-jump {
+  0%   { transform: translateY(0) scale(1, 1); }
+  18%  { transform: translateY(0) scale(1.12, 0.86); }
+  45%  { transform: translateY(-26px) scale(0.94, 1.1); }
+  70%  { transform: translateY(0) scale(1.1, 0.88); }
+  85%  { transform: translateY(-6px) scale(1, 1); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes lk-ch-jump {
+  0%   { transform: translateY(0); }
+  40%  { transform: translateY(-14px); }
+  70%  { transform: translateY(0); }
+  85%  { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
+.lokin-logo:hover .lk-pin,
+:is(a, button):hover .lokin-logo .lk-pin {
+  animation: lk-pin-jump 0.7s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+.lokin-logo:hover .lk-ch,
+:is(a, button):hover .lokin-logo .lk-ch {
+  animation: lk-ch-jump 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lokin-logo .lk-pin,
+  .lokin-logo .lk-ch { animation: none !important; }
 }

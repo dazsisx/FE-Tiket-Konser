@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   ArrowLeft,
   ChevronRight,
@@ -21,6 +20,7 @@ import {
   Cookie,
   type LucideIcon,
 } from "lucide-react";
+import LokinLogo from "@/components/ui/LokinLogo";
 
 export type LegalVariant = "terms" | "privacy"; // <-- export
 
@@ -34,10 +34,10 @@ export type LegalSection = { // <-- export
 export const TERMS_SECTIONS: LegalSection[] = [ // <-- export
   {
     icon: Compass,
-    title: "Menggunakan DRStar",
+    title: "Menggunakan Lok-in",
     summary: "Ketentuan dasar penggunaan platform.",
     content:
-      "DRStar membantu kamu menemukan informasi event dan memesan tiket secara online. Dengan menggunakan layanan ini, kamu dianggap telah membaca, memahami, dan menyetujui seluruh ketentuan yang berlaku, serta setuju menggunakan layanan secara bertanggung jawab dan sesuai peraturan yang berlaku.",
+      "Lok-in membantu kamu menemukan informasi event dan memesan tiket secara online. Dengan menggunakan layanan ini, kamu dianggap telah membaca, memahami, dan menyetujui seluruh ketentuan yang berlaku, serta setuju menggunakan layanan secara bertanggung jawab dan sesuai peraturan yang berlaku.",
   },
   {
     icon: UserCheck,
@@ -56,9 +56,9 @@ export const TERMS_SECTIONS: LegalSection[] = [ // <-- export
   {
     icon: CreditCard,
     title: "Pembayaran",
-    summary: "Diproses melalui metode resmi DRStar.",
+    summary: "Diproses melalui metode resmi Lok-in.",
     content:
-      "Pembayaran tiket dilakukan melalui metode pembayaran yang tersedia di platform DRStar. Pesanan akan diproses setelah pembayaran berhasil dikonfirmasi sesuai dengan ketentuan yang berlaku.",
+      "Pembayaran tiket dilakukan melalui metode pembayaran yang tersedia di platform Lok-in. Pesanan akan diproses setelah pembayaran berhasil dikonfirmasi sesuai dengan ketentuan yang berlaku.",
   },
   {
     icon: RotateCcw,
@@ -72,14 +72,14 @@ export const TERMS_SECTIONS: LegalSection[] = [ // <-- export
     title: "Aktivitas Terlarang",
     summary: "Batasan penggunaan layanan.",
     content:
-      "Pengguna dilarang menggunakan layanan DRStar untuk tindakan yang melanggar hukum, melakukan penipuan, menyalahgunakan sistem, atau mengganggu keamanan dan kenyamanan pengguna lain.",
+      "Pengguna dilarang menggunakan layanan Lok-in untuk tindakan yang melanggar hukum, melakukan penipuan, menyalahgunakan sistem, atau mengganggu keamanan dan kenyamanan pengguna lain.",
   },
   {
     icon: RefreshCw,
     title: "Perubahan Ketentuan",
-    summary: "Pembaruan berkala oleh DRStar.",
+    summary: "Pembaruan berkala oleh Lok-in.",
     content:
-      "DRStar berhak mengubah atau memperbarui syarat dan ketentuan sewaktu-waktu. Perubahan akan berlaku sejak dipublikasikan pada website DRStar.",
+      "Lok-in berhak mengubah atau memperbarui syarat dan ketentuan sewaktu-waktu. Perubahan akan berlaku sejak dipublikasikan pada website Lok-in.",
   },
 ];
 
@@ -89,7 +89,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [ // <-- export
     title: "Informasi yang Kami Kumpulkan",
     summary: "Data yang diperlukan untuk layanan.",
     content:
-      "DRStar dapat mengumpulkan informasi seperti nama, alamat email, nomor telepon, serta data lain yang diperlukan untuk menyediakan layanan dan memproses pemesanan tiket.",
+      "Lok-in dapat mengumpulkan informasi seperti nama, alamat email, nomor telepon, serta data lain yang diperlukan untuk menyediakan layanan dan memproses pemesanan tiket.",
   },
   {
     icon: Settings2,
@@ -99,7 +99,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [ // <-- export
       "Memproses pemesanan tiket",
       "Menghubungi pengguna terkait pesanan atau event",
       "Memberikan informasi dan pembaruan layanan",
-      "Meningkatkan kualitas layanan DRStar",
+      "Meningkatkan kualitas layanan Lok-in",
       "Menjaga keamanan sistem dan mencegah penyalahgunaan",
     ],
   },
@@ -115,7 +115,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [ // <-- export
     title: "Berbagi Informasi",
     summary: "Tidak dijual ke pihak ketiga.",
     content:
-      "DRStar tidak akan menjual atau menyebarkan informasi pribadi pengguna kepada pihak lain tanpa izin, kecuali diperlukan untuk proses layanan, pembayaran, penyelenggaraan event, atau diwajibkan oleh hukum.",
+      "Lok-in tidak akan menjual atau menyebarkan informasi pribadi pengguna kepada pihak lain tanpa izin, kecuali diperlukan untuk proses layanan, pembayaran, penyelenggaraan event, atau diwajibkan oleh hukum.",
   },
   {
     icon: Cookie,
@@ -129,14 +129,14 @@ export const PRIVACY_SECTIONS: LegalSection[] = [ // <-- export
     title: "Hak Pengguna",
     summary: "Akses atas data pribadimu.",
     content:
-      "Kamu dapat menghubungi tim DRStar kapan saja untuk menanyakan informasi mengenai data pribadi yang digunakan dalam layanan.",
+      "Kamu dapat menghubungi tim Lok-in kapan saja untuk menanyakan informasi mengenai data pribadi yang digunakan dalam layanan.",
   },
   {
     icon: RefreshCw,
     title: "Pembaruan Kebijakan",
     summary: "Perubahan dipublikasikan secara terbuka.",
     content:
-      "Kebijakan Privasi ini dapat diperbarui sewaktu-waktu. Perubahan akan dipublikasikan melalui website DRStar. Dengan menggunakan layanan DRStar, kamu menyetujui pengumpulan dan penggunaan informasi sesuai kebijakan ini.",
+      "Kebijakan Privasi ini dapat diperbarui sewaktu-waktu. Perubahan akan dipublikasikan melalui website Lok-in. Dengan menggunakan layanan Lok-in, kamu menyetujui pengumpulan dan penggunaan informasi sesuai kebijakan ini.",
   },
 ];
 
@@ -148,13 +148,13 @@ export const COPY: Record< // <-- export
     label: "Legalitas",
     title: "Syarat & Ketentuan",
     description:
-      "Ringkasan ketentuan penggunaan layanan DRStar, disusun agar mudah dipahami sebelum kamu memesan tiket.",
+      "Ringkasan ketentuan penggunaan layanan Lok-in, disusun agar mudah dipahami sebelum kamu memesan tiket.",
   },
   privacy: {
     label: "Legalitas",
     title: "Kebijakan Privasi",
     description:
-      "Bagaimana DRStar mengumpulkan, menggunakan, dan melindungi data pribadimu di seluruh platform.",
+      "Bagaimana Lok-in mengumpulkan, menggunakan, dan melindungi data pribadimu di seluruh platform.",
   },
 };
 
@@ -169,14 +169,7 @@ export default function LegalContent({ variant }: { variant: LegalVariant }) {
       <header className="border-b border-[#E5E7EB] bg-white/80 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
           <Link href="/" className="flex items-center">
-            <Image
-              src="/logobaru.png"
-              alt="DRStar"
-              width={120}
-              height={120}
-              priority
-              className="h-8 w-auto object-contain"
-            />
+            <LokinLogo className="h-8 w-auto object-contain" />
           </Link>
           <Link
             href="/"
@@ -305,7 +298,7 @@ export default function LegalContent({ variant }: { variant: LegalVariant }) {
 
         {/* Acceptance note */}
         <p className="mt-6 text-center text-xs leading-relaxed text-[#9CA3AF]">
-          Dengan terus menggunakan DRStar, kamu menyetujui{" "}
+          Dengan terus menggunakan Lok-in, kamu menyetujui{" "}
           {variant === "terms" ? (
             <Link href="/terms" className="font-medium text-[#0F766E] hover:underline">
               Syarat & Ketentuan
@@ -323,14 +316,8 @@ export default function LegalContent({ variant }: { variant: LegalVariant }) {
       <footer className="border-t border-[#E5E7EB] bg-white">
         <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-3 px-6 py-6 text-xs text-[#9CA3AF] md:flex-row">
           <div className="flex items-center gap-2">
-            <Image
-              src="/logobaru.png"
-              alt="DRStar"
-              width={80}
-              height={80}
-              className="h-5 w-auto object-contain opacity-80"
-            />
-            <span>&copy; 2026 DRStar. Seluruh hak cipta dilindungi.</span>
+            <LokinLogo className="h-5 w-auto object-contain opacity-80" />
+            <span>&copy; 2026 Lok-in. Seluruh hak cipta dilindungi.</span>
           </div>
           <div className="flex items-center gap-4">
             <Link href="/terms" className="hover:text-[#0F766E]">

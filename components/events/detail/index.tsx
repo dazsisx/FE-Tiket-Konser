@@ -124,7 +124,7 @@ export default function EventDetail({ event }: EventDetailProps) {
             <BackButton fallbackHref="/" className={styles.back} />
 
             <nav aria-label="Breadcrumb" className={styles.crumbs}>
-              <Link href="/">DR Star</Link>
+              <Link href="/">Lok-in</Link>
               <span aria-hidden="true">/</span>
               <Link href={`/kategori/${slug}`}>{kategori.label}</Link>
               <span aria-hidden="true">/</span>

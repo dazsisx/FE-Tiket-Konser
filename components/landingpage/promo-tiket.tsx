@@ -92,7 +92,7 @@ export default function PromoTiket({ events, href }: { events: EventItem[]; href
               {/* papan nama */}
               <rect x="68" y="46" width="90" height="18" rx="4" fill="#1F2937" />
               <text x="113" y="59" textAnchor="middle" className={styles.pixelText} fontSize="9" fill="#F59E0B">
-                DRSTAR
+                LOK-IN
               </text>
               {/* layar */}
               <rect x="68" y="72" width="90" height="62" rx="6" fill="#111827" />
@@ -129,7 +129,7 @@ export default function PromoTiket({ events, href }: { events: EventItem[]; href
                     ADMIT
                   </text>
                   <text x="115" y="213" textAnchor="middle" className={styles.pixelText} fontSize="7" fill="#1F2937">
-                    DRSTAR
+                    LOK-IN
                   </text>
                 </g>
               </g>

@@ -44,7 +44,7 @@ const TABS: { id: TabId; label: string; icon: typeof User }[] = [
 const ROLE_LABEL: Record<AuthUser["role"], string> = {
   admin: "Administrator",
   admin_offline: "Admin Offline",
-  pelanggan: "Pelanggan DR Star",
+  pelanggan: "Pelanggan Lok-in",
 };
 
 const ROLE_NOTE: Record<AuthUser["role"], string> = {

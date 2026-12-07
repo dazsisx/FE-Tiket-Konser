@@ -12,6 +12,7 @@ import { kotaPilihan, toKotaParam } from "@/utils/kota";
 import SearchBox from "./SearchBox";
 import { KategoriMenu, LokasiMenu, type Panel } from "./FilterMenus";
 import { useNavEvents } from "./useNavEvents";
+import LokinLogo from "@/components/ui/LokinLogo";
 
 // Font judul yang sama dengan landing & halaman kategori
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -19,8 +20,8 @@ const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", 
 /** Logo. Dipakai juga oleh kerangka sementara saat navbar dimuat. */
 export function NavLogo() {
   return (
-    <Link href="/" aria-label="DRStar, ke beranda" className="flex shrink-0 items-center">
-      <Image src="/logobaru.png" alt="DRStar" width={707} height={353} priority className="h-9 w-auto" />
+    <Link href="/" aria-label="Lok-in, ke beranda" className="flex shrink-0 items-center">
+      <LokinLogo className="h-10 w-auto" />
     </Link>
   );
 }

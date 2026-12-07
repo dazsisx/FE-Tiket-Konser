@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { BarChart3, CalendarDays, ClipboardList, FileText, LayoutDashboard, LogOut, Menu, Music2, ScanLine, ScrollText, UserCog, Wallet, X } from "lucide-react";
+import LokinLogo from "@/components/ui/LokinLogo";
 
 type AdminSection = "artists" | "events" | "orders" | "scan" | "sales-report" | "loket-laporan" | "loket-shift" | "accounts" | "audit";
 
@@ -39,8 +39,8 @@ export default function AdminShell({
       {sidebarOpen && <button type="button" aria-label="Tutup menu" className="fixed inset-0 z-30 bg-[#1F2937]/30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r border-[#E5E7EB] bg-white px-5 py-6 transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center justify-between px-2">
-          <Link href="/admin" aria-label="DR Star Admin" className="flex items-center gap-2">
-            <Image src="/logobaru.png" alt="DR Star" width={180} height={180} priority className="h-12 w-auto object-contain" />
+          <Link href="/admin" aria-label="Lok-in Admin" className="flex items-center gap-2">
+            <LokinLogo className="h-12 w-auto object-contain" />
             <span className="text-xs font-bold tracking-[0.16em] text-[#9CA3AF]">ADMIN</span>
           </Link>
           <button type="button" className="lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Tutup sidebar"><X size={20} /></button>
@@ -72,11 +72,11 @@ export default function AdminShell({
       <main className="lg:ml-64">
         <header className="flex h-20 items-center justify-between border-b border-[#E5E7EB] bg-white px-5 sm:px-8">
           <button type="button" className="lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Buka menu"><Menu size={22} /></button>
-          <div className="hidden lg:block"><p className="text-sm text-[#6B7280]">Panel pengelola</p><h1 className="text-lg font-bold">DR Star Admin</h1></div>
+          <div className="hidden lg:block"><p className="text-sm text-[#6B7280]">Panel pengelola</p><h1 className="text-lg font-bold">Lok-in Admin</h1></div>
           <div className="ml-auto flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-bold">{userName}</p><p className="text-xs text-[#9CA3AF]">Administrator</p></div><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F766E] text-sm font-bold text-white">{initials}</span></div>
         </header>
         <div className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8">{children}</div>
       </main>
     </div>
   );
-}
+}
