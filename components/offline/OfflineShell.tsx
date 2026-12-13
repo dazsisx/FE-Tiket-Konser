@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FileText, LayoutDashboard, LogOut, Menu, Receipt, ScanLine, Ticket, Wallet, X } from "lucide-react";
 import { OFFLINE_BASE } from "./config";
 import LokinLogo from "@/components/ui/LokinLogo";
+import NotifikasiBell from "@/components/ui/NotifikasiBell";
 
 type OfflineSection = "dashboard" | "shift" | "jual" | "riwayat" | "laporan" | "scan";
 
@@ -33,18 +34,47 @@ export default function OfflineShell({
   const initials = userName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F7FAF8] text-[#1F2937]">
-      {sidebarOpen && <button type="button" aria-label="Tutup menu" className="fixed inset-0 z-30 bg-[#1F2937]/30 lg:hidden print:hidden" onClick={() => setSidebarOpen(false)} />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E5E7EB] bg-white px-5 py-6 transition-transform lg:translate-x-0 print:hidden ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex items-center justify-between px-2">
-          <Link href={OFFLINE_BASE} aria-label="Lok-in Admin Offline" className="flex items-center gap-2">
-            <LokinLogo className="h-12 w-auto object-contain" />
-            <span className="text-xs font-bold tracking-[0.16em] text-[#9CA3AF]">OFFLINE</span>
+    <div className="min-h-screen bg-gray-50 print:bg-white">
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Tutup menu"
+          className="fixed inset-0 z-30 bg-gray-900/50 backdrop-blur-sm lg:hidden print:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-gray-200 bg-white transition-transform lg:translate-x-0 print:hidden ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {/* Logo Header */}
+        <div className="flex h-20 items-center justify-between border-b border-gray-200 px-6">
+          <Link href={OFFLINE_BASE} aria-label="Lok-in Offline" className="flex items-center gap-3">
+            <LokinLogo className="h-10 w-auto" />
+            <div>
+              <p className="text-sm font-bold text-gray-900">Lok-in</p>
+              <p className="text-xs font-medium text-blue-600">Offline Panel</p>
+            </div>
           </Link>
-          <button type="button" className="lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Tutup sidebar"><X size={20} /></button>
+          <button
+            type="button"
+            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Tutup sidebar"
+          >
+            <X size={20} />
+          </button>
         </div>
-        <p className="mt-12 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9CA3AF]">Workspace</p>
-        <nav aria-label="Navigasi admin offline" className="mt-3 space-y-1">
+
+        {/* Navigation */}
+        <nav aria-label="Navigasi offline" className="flex-1 space-y-1 overflow-y-auto px-4 py-6">
+          <p className="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-gray-500">
+            Main Menu
+          </p>
           {navigation.map(({ label, href, icon: Icon, section }) => {
             const isActive = section === active;
             return (
@@ -53,27 +83,82 @@ export default function OfflineShell({
                 href={href}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${isActive ? "bg-[#0F766E] text-white" : "text-[#6B7280] hover:bg-[#ECFDF5] hover:text-[#0F766E]"}`}
+                className={`group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${
+                  isActive
+                    ? "bg-blue-50 text-blue-700 shadow-sm"
+                    : "text-gray-700 hover:bg-gray-50 hover:text-blue-600"
+                }`}
               >
-                <Icon size={18} />{label}
+                <Icon
+                  size={20}
+                  className={isActive ? "text-blue-600" : "text-gray-400 group-hover:text-blue-600"}
+                />
+                {label}
               </Link>
             );
           })}
         </nav>
-        <div className="mt-auto rounded-xl bg-[#FFFBEB] p-4">
-          <p className="text-xs font-bold text-[#92400E]">Loket penjualan</p>
-          <p className="mt-1 text-xs leading-relaxed text-[#A16207]">Jual tiket langsung di lokasi konser dan pantau rekap penjualan.</p>
+
+        {/* Info Card */}
+        <div className="border-t border-gray-200 p-4">
+          <div className="rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 p-4">
+            <p className="text-xs font-bold text-blue-900">Loket Penjualan</p>
+            <p className="mt-1 text-xs leading-relaxed text-blue-700">
+              Jual tiket langsung di lokasi dan pantau rekap penjualan
+            </p>
+          </div>
         </div>
-        <button type="button" onClick={onLogout} className="mt-4 flex items-center gap-3 px-3 py-2 text-sm font-semibold text-[#DC2626]"><LogOut size={17} /> Keluar</button>
+
+        {/* Logout */}
+        <div className="border-t border-gray-200 p-4">
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-600 transition-all hover:bg-red-50"
+          >
+            <LogOut size={18} />
+            Keluar
+          </button>
+        </div>
       </aside>
 
-      <main className="lg:ml-64 print:ml-0">
-        <header className="flex h-20 items-center justify-between border-b border-[#E5E7EB] bg-white px-5 sm:px-8 print:hidden">
-          <button type="button" className="lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Buka menu"><Menu size={22} /></button>
-          <div className="hidden lg:block"><p className="text-sm text-[#6B7280]">Panel penjualan offline</p><h1 className="text-lg font-bold">Lok-in Admin Offline</h1></div>
-          <div className="ml-auto flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-bold">{userName}</p><p className="text-xs text-[#9CA3AF]">Admin Offline</p></div><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F766E] text-sm font-bold text-white">{initials}</span></div>
+      {/* Main Content */}
+      <main className="lg:ml-72 print:ml-0">
+        {/* Top Header */}
+        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-gray-200 bg-white px-6 shadow-sm print:hidden">
+          <button
+            type="button"
+            className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Buka menu"
+          >
+            <Menu size={22} />
+          </button>
+
+          <div className="hidden lg:block">
+            <p className="text-sm font-medium text-gray-500">Offline Panel</p>
+            <h1 className="text-lg font-bold text-gray-900">{userName}</h1>
+          </div>
+
+          <div className="ml-auto flex items-center gap-4">
+            {/* Notifikasi Bell */}
+            <NotifikasiBell />
+
+            {/* User Profile */}
+            <div className="flex items-center gap-3">
+              <div className="hidden text-right sm:block">
+                <p className="text-sm font-bold text-gray-900">{userName}</p>
+                <p className="text-xs text-gray-500">Petugas Loket</p>
+              </div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-sm font-bold text-white shadow-lg">
+                {initials}
+              </div>
+            </div>
+          </div>
         </header>
-        <div className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8 print:p-0">{children}</div>
+
+        {/* Page Content */}
+        <div className="mx-auto max-w-[1600px] px-6 py-8 print:p-0">{children}</div>
       </main>
     </div>
   );

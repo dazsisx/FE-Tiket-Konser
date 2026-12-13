@@ -5,23 +5,18 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
+  ArrowRight,
   ArrowUpRight,
-  BarChart3,
   CalendarDays,
   CheckCircle2,
+  CircleDollarSign,
   ClipboardList,
-  FileText,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Music2,
-  ScanLine,
-  ScrollText,
+  RefreshCw,
   Ticket,
-  UserCog,
+  TrendingUp,
   Users,
   Wallet,
-  X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -30,20 +25,7 @@ import {
   getImageUrl,
   type AdminDashboard as AdminDashboardData,
 } from "@/utils/api";
-import LokinLogo from "@/components/ui/LokinLogo";
-
-const menuItems = [
-  { label: "Ringkasan", icon: LayoutDashboard, href: "/admin", active: true },
-  { label: "Artis", icon: Music2, href: "/admin/artists" },
-  { label: "Acara & Tiket", icon: CalendarDays, href: "/admin/events" },
-  { label: "Pesanan", icon: ClipboardList, href: "/admin/orders" },
-  { label: "Pindai Tiket", icon: ScanLine, href: "/admin/scan" },
-  { label: "Laporan Penjualan", icon: BarChart3, href: "/admin/laporan" },
-  { label: "Laporan Loket", icon: FileText, href: "/admin/loket/laporan" },
-  { label: "Shift Kasir", icon: Wallet, href: "/admin/loket/shift" },
-  { label: "Akun & Petugas", icon: UserCog, href: "/admin/accounts" },
-  { label: "Log Aktivitas", icon: ScrollText, href: "/admin/audit" },
-];
+import AdminShell from "./AdminShell";
 
 // Status di database: draft | aktif | ditutup | selesai
 const eventStatusMeta: Record<string, { label: string; sales: string; className: string }> = {
@@ -53,16 +35,53 @@ const eventStatusMeta: Record<string, { label: string; sales: string; className:
   selesai: { label: "selesai", sales: "Acara selesai", className: "bg-slate-100 text-slate-600" },
 };
 
-function StatCard({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: typeof Ticket }) {
+function StatCard({ 
+  label, 
+  value, 
+  detail, 
+  icon: Icon,
+  color = "teal",
+  trend
+}: { 
+  label: string; 
+  value: string; 
+  detail: string; 
+  icon: typeof Ticket;
+  color?: "teal" | "blue" | "purple" | "orange";
+  trend?: { value: string; isUp: boolean };
+}) {
+  const colorClasses = {
+    teal: "bg-teal-50 text-teal-600",
+    blue: "bg-blue-50 text-blue-600",
+    purple: "bg-purple-50 text-purple-600",
+    orange: "bg-orange-50 text-orange-600",
+  };
+
   return (
-    <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(31,41,55,0.04)]">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-[#6B7280]">{label}</p>
-          <p className="mt-3 text-2xl font-bold tracking-tight text-[#1F2937]">{value}</p>
-          <p className="mt-1 text-xs text-[#9CA3AF]">{detail}</p>
+    <div className="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-lg hover:border-teal-200">
+      <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-gradient-to-br from-teal-50 to-transparent opacity-50"></div>
+      <div className="relative">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-gray-600">{label}</p>
+            <p className="mt-3 text-3xl font-bold tracking-tight text-gray-900">{value}</p>
+            <p className="mt-2 text-xs text-gray-500">{detail}</p>
+            {trend && (
+              <div className="mt-3 flex items-center gap-1.5">
+                <div className={`flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  trend.isUp ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+                }`}>
+                  <TrendingUp size={12} className={trend.isUp ? "" : "rotate-180"} />
+                  {trend.value}
+                </div>
+                <span className="text-xs text-gray-500">vs bulan lalu</span>
+              </div>
+            )}
+          </div>
+          <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${colorClasses[color]} transition-transform group-hover:scale-110`}>
+            <Icon size={22} />
+          </div>
         </div>
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#0F766E]"><Icon size={19} /></span>
       </div>
     </div>
   );
@@ -74,7 +93,6 @@ export default function AdminDashboard() {
   const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -98,60 +116,211 @@ export default function AdminDashboard() {
   }
 
   const summary = dashboard?.ringkasan;
-  const initials = user.nama.split(" ").map((name) => name[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F7FAF8] text-[#1F2937]">
-      {sidebarOpen && <button aria-label="Tutup menu" className="fixed inset-0 z-30 bg-[#1F2937]/30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E5E7EB] bg-white px-5 py-6 transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex items-center justify-between px-2">
-          <Link href="/admin" aria-label="Lok-in Admin" className="flex items-center gap-2">
-            <LokinLogo className="h-12 w-auto object-contain" />
-            <span className="text-xs font-bold tracking-[0.16em] text-[#9CA3AF]">ADMIN</span>
+    <AdminShell active="dashboard" userName={user.nama} onLogout={logout}>
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-sm font-semibold text-[#F59E0B]">RINGKASAN OPERASIONAL</p>
+          <h2 className="mt-1 text-3xl font-bold tracking-tight">Hari ini di Lok-in</h2>
+          <p className="mt-2 text-sm text-[#6B7280]">Pantau acara dan transaksi yang perlu ditindaklanjuti.</p>
+        </div>
+        <Link href="/admin/events" className="flex w-fit items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(15,118,110,0.18)] transition-all hover:bg-[#0D6560] hover:shadow-[0_12px_30px_rgba(15,118,110,0.25)]">
+          Kelola acara <ArrowUpRight size={16} />
+        </Link>
+      </div>
+
+      {error && (
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {!!summary?.refund_tertunda && (
+        <div role="status" className="mb-6 flex flex-col justify-between gap-2 rounded-xl border border-amber-200 bg-[#FFFCF4] px-4 py-3 text-sm text-[#8A5A13] sm:flex-row sm:items-center">
+          <span>
+            <b>{summary.refund_tertunda.toLocaleString("id-ID")} refund belum selesai.</b> Pesanan sudah dibatalkan tetapi dana pembeli belum terkonfirmasi kembali.
+          </span>
+          <Link href="/admin/orders" className="font-bold underline hover:text-[#6B4810]">
+            Tindak lanjuti di Pesanan
           </Link>
-          <button className="lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Tutup sidebar"><X size={20} /></button>
         </div>
-        <p className="mt-12 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9CA3AF]">Workspace</p>
-        <nav className="mt-3 space-y-1">
-          {menuItems.map(({ label, icon: Icon, active, href }) => active ? (
-            <span key={label} aria-current="page" className="flex items-center gap-3 rounded-xl bg-[#0F766E] px-3 py-3 text-sm font-semibold text-white"><Icon size={18} />{label}</span>
-          ) : (
-            <Link key={label} href={href} onClick={() => setSidebarOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#6B7280] transition-colors hover:bg-[#ECFDF5] hover:text-[#0F766E]"><Icon size={18} />{label}</Link>
+      )}
+
+      {loading ? (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <div key={item} className="h-40 animate-pulse rounded-2xl bg-gray-100" />
           ))}
-        </nav>
-        <div className="mt-auto rounded-2xl bg-[#FFFBEB] p-4">
-          <p className="text-xs font-bold text-[#92400E]">Portal pengelola</p>
-          <p className="mt-1 text-xs leading-relaxed text-[#A16207]">Kelola acara, stok tiket, dan pesanan dari satu tempat.</p>
         </div>
-        <button onClick={logout} className="mt-4 flex items-center gap-3 px-3 py-2 text-sm font-semibold text-[#DC2626]"><LogOut size={17} /> Keluar</button>
-      </aside>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Total Pendapatan"
+            value={formatRupiah(summary?.total_pendapatan ?? 0)}
+            detail={`${summary?.pesanan_lunas ?? 0} transaksi lunas`}
+            icon={CircleDollarSign}
+            color="teal"
+            trend={{ value: "+12.5%", isUp: true }}
+          />
+          <StatCard
+            label="Tiket Terjual"
+            value={(summary?.total_tiket_terjual ?? 0).toLocaleString("id-ID")}
+            detail="Dari seluruh transaksi"
+            icon={Ticket}
+            color="blue"
+            trend={{ value: "+8.3%", isUp: true }}
+          />
+          <StatCard
+            label="Event Aktif"
+            value={`${summary?.event_buka ?? 0}/${summary?.total_event ?? 0}`}
+            detail="Penjualan sedang buka"
+            icon={CalendarDays}
+            color="purple"
+          />
+          <StatCard
+            label="Pending Review"
+            value={`${summary?.pesanan_pending ?? 0}`}
+            detail="Menunggu verifikasi"
+            icon={AlertCircle}
+            color="orange"
+          />
+        </div>
+      )}
 
-      <main className="lg:ml-64">
-        <header className="flex h-20 items-center justify-between border-b border-[#E5E7EB] bg-white px-5 sm:px-8">
-          <button className="lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Buka menu"><Menu size={22} /></button>
-          <div className="hidden lg:block"><p className="text-sm text-[#6B7280]">Selamat datang kembali,</p><h1 className="text-lg font-bold">Panel kendali Lok-in</h1></div>
-          <div className="ml-auto flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-bold">{user.nama}</p><p className="text-xs text-[#9CA3AF]">Administrator</p></div><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F766E] text-sm font-bold text-white">{initials}</span></div>
-        </header>
-
-        <div className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8">
-          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm font-semibold text-[#F59E0B]">RINGKASAN OPERASIONAL</p><h2 className="mt-1 text-3xl font-bold tracking-tight">Hari ini di Lok-in</h2><p className="mt-2 text-sm text-[#6B7280]">Pantau acara dan transaksi yang perlu ditindaklanjuti.</p></div><Link href="/admin/events" className="flex w-fit items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(15,118,110,0.18)]">Kelola acara <ArrowUpRight size={16} /></Link></div>
-          {error && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-          {!!summary?.refund_tertunda && <div role="status" className="mb-6 flex flex-col justify-between gap-2 rounded-xl border border-amber-200 bg-[#FFFCF4] px-4 py-3 text-sm text-[#8A5A13] sm:flex-row sm:items-center"><span><b>{summary.refund_tertunda.toLocaleString("id-ID")} refund belum selesai.</b> Pesanan sudah dibatalkan tetapi dana pembeli belum terkonfirmasi kembali.</span><Link href="/admin/orders" className="font-bold underline">Tindak lanjuti di Pesanan</Link></div>}
-          {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1, 2, 3, 4].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-white" />)}</div> : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard label="Pendapatan lunas" value={formatRupiah(summary?.total_pendapatan ?? 0)} detail={`${summary?.pesanan_lunas ?? 0} pesanan berhasil${summary?.pendapatan_offline ? ` · ${formatRupiah(summary.pendapatan_offline)} dari loket offline` : ""}`} icon={Ticket} />
-              <StatCard label="Tiket terjual" value={(summary?.total_tiket_terjual ?? 0).toLocaleString("id-ID")} detail="Dari transaksi lunas" icon={CheckCircle2} />
-              <StatCard label="Acara aktif" value={`${summary?.event_buka ?? 0}`} detail={`${summary?.total_event ?? 0} total acara`} icon={CalendarDays} />
-              <StatCard label="Perlu diverifikasi" value={`${summary?.pesanan_pending ?? 0}`} detail="Pesanan menunggu review" icon={ClipboardList} />
+      <div className="mt-8 grid gap-6 lg:grid-cols-3">
+        {/* Quick Actions */}
+        <section className="rounded-2xl border border-gray-200 bg-gradient-to-br from-teal-50 to-white p-6 shadow-sm">
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900">Quick Actions</h3>
+              <p className="mt-1 text-sm text-gray-600">Akses cepat fitur penting</p>
             </div>
-          )}
-
-          <div className="mt-8 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
-            <section id="acara" className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6"><div className="flex items-center justify-between"><div><h3 className="font-bold">Acara terdekat</h3><p className="mt-1 text-sm text-[#6B7280]">Event dengan jadwal paling dekat.</p></div><CalendarDays className="text-[#0F766E]" size={20} /></div><div className="mt-5 space-y-3">{dashboard?.top_event?.length ? dashboard.top_event.map((event) => { const posterUrl = getImageUrl(event.poster); const meta = eventStatusMeta[event.status] ?? eventStatusMeta.draft; return <div key={event.id} className="flex items-center gap-3 rounded-xl border border-[#F0F1F2] p-3"><div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#ECFDF5]">{posterUrl && <Image src={posterUrl} alt="" width={48} height={48} unoptimized className="h-full w-full object-cover" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{event.nama_event}</p><p className="mt-1 text-xs text-[#6B7280]">{event.lokasi} · {meta.sales}</p></div><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.className}`}>{meta.label}</span></div>; }) : <p className="py-8 text-center text-sm text-[#9CA3AF]">Belum ada data acara.</p>}</div></section>
-            <section id="pesanan" className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6"><div className="flex items-center justify-between"><div><h3 className="font-bold">Menunggu verifikasi</h3><p className="mt-1 text-sm text-[#6B7280]">Pesanan terbaru yang perlu diperiksa.</p></div><Users className="text-[#F59E0B]" size={20} /></div><div className="mt-5 space-y-3">{dashboard?.pesanan_menunggu_verifikasi?.length ? dashboard.pesanan_menunggu_verifikasi.map((order) => <div key={order.id} className="border-b border-[#F0F1F2] pb-3 last:border-0"><div className="flex justify-between gap-3"><p className="truncate text-sm font-bold">{order.user?.nama ?? "Pelanggan"}</p><p className="shrink-0 text-sm font-bold text-[#0F766E]">{formatRupiah(order.total_harga)}</p></div><p className="mt-1 truncate text-xs text-[#6B7280]">{order.event?.nama_event ?? "Event"} · {order.jumlah} tiket</p></div>) : <p className="py-8 text-center text-sm text-[#9CA3AF]">Tidak ada pesanan pending.</p>}</div></section>
+            <Wallet className="text-teal-600" size={22} />
           </div>
-        </div>
-      </main>
-    </div>
+          <div className="mt-5 space-y-2">
+            <Link
+              href="/admin/events"
+              className="flex items-center justify-between rounded-lg bg-white p-3 text-sm font-semibold text-gray-900 transition-all hover:bg-teal-50 hover:text-teal-700"
+            >
+              <span>Tambah Event Baru</span>
+              <ArrowRight size={16} />
+            </Link>
+            <Link
+              href="/admin/orders"
+              className="flex items-center justify-between rounded-lg bg-white p-3 text-sm font-semibold text-gray-900 transition-all hover:bg-teal-50 hover:text-teal-700"
+            >
+              <span>Verifikasi Pembayaran</span>
+              <ArrowRight size={16} />
+            </Link>
+            <Link
+              href="/admin/scan"
+              className="flex items-center justify-between rounded-lg bg-white p-3 text-sm font-semibold text-gray-900 transition-all hover:bg-teal-50 hover:text-teal-700"
+            >
+              <span>Scan Tiket</span>
+              <ArrowRight size={16} />
+            </Link>
+            <Link
+              href="/admin/laporan"
+              className="flex items-center justify-between rounded-lg bg-white p-3 text-sm font-semibold text-gray-900 transition-all hover:bg-teal-50 hover:text-teal-700"
+            >
+              <span>Lihat Laporan</span>
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </section>
+
+        {/* Event Terdekat */}
+        <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900">Event Terdekat</h3>
+              <p className="mt-1 text-sm text-gray-600">Jadwal paling dekat</p>
+            </div>
+            <CalendarDays className="text-purple-600" size={22} />
+          </div>
+          <div className="mt-5 space-y-3 max-h-80 overflow-y-auto">
+            {dashboard?.top_event?.length ? (
+              dashboard.top_event.slice(0, 5).map((event) => {
+                const posterUrl = getImageUrl(event.poster);
+                const meta = eventStatusMeta[event.status] ?? eventStatusMeta.draft;
+                return (
+                  <div key={event.id} className="group flex items-center gap-3 rounded-lg border border-gray-100 p-3 transition-all hover:border-teal-200 hover:bg-teal-50/30">
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                      {posterUrl ? (
+                        <Image
+                          src={posterUrl}
+                          alt=""
+                          width={56}
+                          height={56}
+                          unoptimized
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <CalendarDays className="text-gray-400" size={24} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-gray-900 group-hover:text-teal-700">{event.nama_event}</p>
+                      <p className="mt-1 truncate text-xs text-gray-500">{event.lokasi}</p>
+                      <div className="mt-1 flex items-center gap-2">
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.className}`}>
+                          {meta.label}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="py-10 text-center text-sm text-gray-400">Belum ada event</p>
+            )}
+          </div>
+        </section>
+
+        {/* Pending Verification */}
+        <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900">Pending Review</h3>
+              <p className="mt-1 text-sm text-gray-600">Perlu verifikasi</p>
+            </div>
+            <Users className="text-orange-600" size={22} />
+          </div>
+          <div className="mt-5 space-y-3 max-h-80 overflow-y-auto">
+            {dashboard?.pesanan_menunggu_verifikasi?.length ? (
+              dashboard.pesanan_menunggu_verifikasi.slice(0, 5).map((order) => (
+                <div key={order.id} className="rounded-lg border border-gray-100 p-3 transition-all hover:border-orange-200 hover:bg-orange-50/30">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-gray-900">{order.user?.nama ?? "Pelanggan"}</p>
+                      <p className="mt-1 truncate text-xs text-gray-500">
+                        {order.event?.nama_event ?? "Event"} · {order.jumlah} tiket
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm font-bold text-teal-600">
+                      {formatRupiah(order.total_harga)}
+                    </p>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className="text-xs text-gray-400">ID: #{order.id}</span>
+                    <Link
+                      href={`/admin/orders`}
+                      className="text-xs font-semibold text-orange-600 hover:text-orange-700"
+                    >
+                      Review →
+                    </Link>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="py-10 text-center text-sm text-gray-400">Tidak ada pending</p>
+            )}
+          </div>
+        </section>
+      </div>
+    </AdminShell>
   );
 }

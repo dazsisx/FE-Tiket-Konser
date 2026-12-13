@@ -144,7 +144,7 @@ export default function OfflineHistory() {
               <div className="flex flex-wrap items-center gap-2">
                 <select aria-label="Filter acara" value={eventFilter} onChange={(e) => { setEventFilter(e.target.value); setPage(1); }} className={filterInput}>
                   <option value="semua">Semua acara</option>
-                  {eventOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                  {eventOptions.map(([id, name], idx) => <option key={`event-${id}-${idx}`} value={id}>{name}</option>)}
                 </select>
                 <select aria-label="Filter status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as StatusFilter); setPage(1); }} className={filterInput}>
                   <option value="semua">Semua status</option>

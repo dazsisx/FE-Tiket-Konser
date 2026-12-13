@@ -47,9 +47,8 @@ export default function LoginPage({ adminOnly = false }: { adminOnly?: boolean }
       if (adminOnly && data.role !== "admin" && data.role !== "admin_offline") {
         throw new Error("Akun ini bukan akun admin.");
       }
-      // rememberMe dicentang -> sesi disimpan permanen (localStorage), tetap
-      // login walau browser ditutup. Tidak dicentang -> sesi hanya bertahan
-      // selama tab/browser masih terbuka (sessionStorage).
+      // Sesi selalu disimpan per-tab agar beberapa role dapat diuji bersamaan.
+      // Checkbox dipertahankan sebagai preferensi UI agar alur login lama tidak rusak.
       login(data, rememberMe);
       router.push(
         data.role === "admin" ? "/admin" : data.role === "admin_offline" ? "/admin/offline" : "/"

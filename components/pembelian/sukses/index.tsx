@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Big_Shoulders } from "next/font/google";
@@ -196,6 +196,18 @@ function SuksesContent() {
     const timer = window.setInterval(() => void pollOrder(), POLL_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [waitingPayment, pollOrder]);
+
+  // Setelah status berubah lunas, load ulang untuk mendapatkan tiket dengan QR
+  const prevStatusRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!order) return;
+    const currentStatus = order.status_bayar;
+    // Jika baru saja berubah dari pending → lunas, reload untuk dapat QR
+    if (prevStatusRef.current === "pending" && currentStatus === "lunas" && (!order.tiket || order.tiket.length === 0)) {
+      void load();
+    }
+    prevStatusRef.current = currentStatus;
+  }, [order?.status_bayar, order?.tiket, load]);
 
   const handleCopy = async (text: string) => {
     try {

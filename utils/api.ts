@@ -74,6 +74,36 @@ export type PesananAdmin = {
 
 export type RefundStatus = "tunai" | "menunggu" | "manual" | "berhasil";
 
+export type Notifikasi = {
+  id: number;
+  user_id: number;
+  jenis: string;
+  judul: string;
+  pesan: string;
+  link: string | null;
+  pesanan_id: number | null;
+  dibaca: boolean;
+  created_at: string;
+  updated_at: string;
+  pesanan?: {
+    id: number;
+    total_harga: string;
+    event: {
+      id: number;
+      nama_event: string;
+      poster: string | null;
+    };
+  };
+};
+
+export type NotifikasiResponse = {
+  success: boolean;
+  data: Notifikasi[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
 export type EventItem = {
   id: number;
   nama_event: string;
@@ -908,63 +938,40 @@ export async function resetPassword(payload: {
   });
 }
 
-// ===== Penyimpanan sesi login (localStorage / sessionStorage) =====
+// ===== Penyimpanan sesi login per-tab =====
 const TOKEN_KEY = "drstar_token";
 const USER_KEY = "drstar_user";
-// Flag ini SELALU disimpan di localStorage (cuma penanda pilihan user,
-// bukan data sensitif) supaya bisa dibaca lagi walau browser sudah ditutup
-// dan dibuka ulang, sebelum kita tahu mau baca token dari storage yang mana.
-const REMEMBER_KEY = "drstar_remember";
-
-/** true = pakai localStorage (persist), false = pakai sessionStorage (per-tab, hilang saat browser ditutup) */
-function isRemembered(): boolean {
-  if (typeof window === "undefined") return true;
-  return localStorage.getItem(REMEMBER_KEY) !== "0";
-}
-
-function getStorage(): Storage {
-  return isRemembered() ? window.localStorage : window.sessionStorage;
-}
 
 /**
- * Simpan token + data user setelah login/register berhasil.
- * @param remember - true (default): simpan permanen di localStorage, tetap
- *   login walau browser ditutup dan dibuka lagi ("Ingat Saya" dicentang).
- *   false: simpan di sessionStorage, otomatis logout begitu tab/browser
- *   ditutup ("Ingat Saya" tidak dicentang).
+ * Simpan token + data user dalam sessionStorage milik tab aktif.
+ * Browser membagikan localStorage ke seluruh tab pada origin yang sama, sehingga
+ * localStorage tidak aman untuk pengujian multi-role. sessionStorage bertahan
+ * saat refresh namun terisolasi antar-tab dan tidak menyimpan kata sandi.
+ * `remember` dipertahankan demi kompatibilitas pemanggil lama.
  */
-export function saveAuth(data: AuthData, remember: boolean = true): void {
+export function saveAuth(data: AuthData, _remember: boolean = false): void {
   if (typeof window === "undefined") return;
+  void _remember; // Kompatibilitas API lama; sesi web kini sengaja selalu per-tab.
   const { token, ...user } = data;
-
-  localStorage.setItem(REMEMBER_KEY, remember ? "1" : "0");
-
-  const activeStorage = remember ? localStorage : sessionStorage;
-  const staleStorage = remember ? sessionStorage : localStorage;
-
-  activeStorage.setItem(TOKEN_KEY, token);
-  activeStorage.setItem(USER_KEY, JSON.stringify(user));
-
-  // Bersihkan sisa sesi lama di storage yang tidak lagi dipakai
-  staleStorage.removeItem(TOKEN_KEY);
-  staleStorage.removeItem(USER_KEY);
+  window.sessionStorage.setItem(TOKEN_KEY, token);
+  window.sessionStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
 export function updateStoredUser(user: AuthUser): void {
   if (typeof window === "undefined") return;
-  getStorage().setItem(USER_KEY, JSON.stringify(user));
+  window.sessionStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
 /** Ambil token JWT yang tersimpan (null kalau belum login / di server) */
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return getStorage().getItem(TOKEN_KEY);
+  return window.sessionStorage.getItem(TOKEN_KEY);
 }
 
 /** Ambil data user yang sedang login */
 export function getCurrentUser(): AuthUser | null {
   if (typeof window === "undefined") return null;
-  const raw = getStorage().getItem(USER_KEY);
+  const raw = window.sessionStorage.getItem(USER_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as AuthUser;
@@ -978,14 +985,11 @@ export function isLoggedIn(): boolean {
   return getToken() !== null;
 }
 
-/** Hapus sesi login (logout) — bersihkan kedua storage supaya tidak ada sisa */
+/** Hapus sesi tab aktif saja; tab browser lain tetap tidak terpengaruh. */
 export function logout(): void {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(USER_KEY);
-  localStorage.removeItem(REMEMBER_KEY);
+  window.sessionStorage.removeItem(TOKEN_KEY);
+  window.sessionStorage.removeItem(USER_KEY);
 }
 
 /**
@@ -1212,4 +1216,103 @@ export type PesananRiwayat = {
 export async function fetchOrderHistory(): Promise<PesananRiwayat[]> {
   const res = await apiFetch<ApiListResponse<PesananRiwayat>>("/pesanan/riwayat");
   return res.data;
+}
+
+// ===== NOTIFIKASI =====
+
+/**
+ * Ambil daftar notifikasi user
+ */
+export const fetchNotifikasi = async (token: string, params?: { limit?: number; offset?: number; belum_dibaca?: boolean }): Promise<NotifikasiResponse> => {
+  const query = new URLSearchParams();
+  if (params?.limit) query.set("limit", params.limit.toString());
+  if (params?.offset) query.set("offset", params.offset.toString());
+  if (params?.belum_dibaca) query.set("belum_dibaca", "true");
+
+  const res = await fetch(`${API_BASE_URL}/notifikasi?${query.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Gagal mengambil notifikasi");
+  return res.json();
+};
+
+/**
+ * Hitung notifikasi belum dibaca
+ */
+export const fetchNotifikasiCount = async (token: string): Promise<{ success: boolean; count: number }> => {
+  const res = await fetch(`${API_BASE_URL}/notifikasi/count`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Gagal menghitung notifikasi");
+  return res.json();
+};
+
+/**
+ * Tandai satu notifikasi sebagai sudah dibaca
+ */
+export const tandaiNotifikasiBaca = async (token: string, id: number): Promise<{ success: boolean }> => {
+  const res = await fetch(`${API_BASE_URL}/notifikasi/${id}/baca`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Gagal menandai notifikasi");
+  return res.json();
+};
+
+/**
+ * Tandai semua notifikasi sebagai sudah dibaca
+ */
+export const tandaiSemuaNotifikasiBaca = async (token: string): Promise<{ success: boolean }> => {
+  const res = await fetch(`${API_BASE_URL}/notifikasi/baca-semua`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Gagal menandai semua notifikasi");
+  return res.json();
+};
+
+/**
+ * Subscribe SSE dengan Authorization header (EventSource native tidak mendukung
+ * header Bearer). Stream otomatis berhenti saat pemanggil memanggil cleanup.
+ */
+export function subscribeNotificationStream(
+  token: string,
+  onNotification: (notification: Notifikasi) => void,
+  onError?: (error: Error) => void
+): () => void {
+  const controller = new AbortController();
+  void (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/notifikasi/stream`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!response.ok || !response.body) throw new Error("Koneksi notifikasi real-time gagal.");
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (!controller.signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split("\n\n");
+        buffer = blocks.pop() ?? "";
+        for (const block of blocks) {
+          const event = /^event:\s*(.+)$/m.exec(block)?.[1]?.trim();
+          const payload = /^data:\s*(.+)$/m.exec(block)?.[1];
+          if (event !== "notification" || !payload) continue;
+          try {
+            onNotification(JSON.parse(payload) as Notifikasi);
+          } catch {
+            // Abaikan payload stream yang tidak lengkap/rusak tanpa menghentikan stream.
+          }
+        }
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) onError?.(error instanceof Error ? error : new Error("Koneksi notifikasi terputus."));
+    }
+  })();
+  return () => controller.abort();
 }

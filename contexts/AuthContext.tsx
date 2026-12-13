@@ -14,6 +14,8 @@ type AuthData = AuthUser & { token: string };
 
 interface AuthContextType {
   user: AuthUser | null;
+  /** JWT milik tab browser aktif. Tidak pernah disinkronkan antar-tab. */
+  token: string | null;
   isLoading: boolean;
   /**
    * @param remember - true (default): sesi tetap login walau browser
@@ -29,11 +31,14 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (getToken()) {
+    const storedToken = getToken();
+    if (storedToken) {
       setUser(getCurrentUser());
+      setToken(storedToken);
     }
     setIsLoading(false);
   }, []);
@@ -41,12 +46,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = (data: AuthData, remember: boolean = true) => {
     saveAuth(data, remember);
     const { token, ...userData } = data;
+    setToken(token);
     setUser(userData);
   };
 
   const logout = () => {
     clearAuth();
     setUser(null);
+    setToken(null);
     window.location.href = "/";
   };
 
@@ -56,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

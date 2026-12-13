@@ -13,6 +13,7 @@ import SearchBox from "./SearchBox";
 import { KategoriMenu, LokasiMenu, type Panel } from "./FilterMenus";
 import { useNavEvents } from "./useNavEvents";
 import LokinLogo from "@/components/ui/LokinLogo";
+import NotifikasiBell from "@/components/ui/NotifikasiBell";
 
 // Font judul yang sama dengan landing & halaman kategori
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -220,6 +221,9 @@ export default function Navbar() {
                 </NavLink>
               </>
             )}
+
+            {/* Notifikasi Bell Icon */}
+            {user && <NotifikasiBell />}
 
             {isLoading ? (
               <div className="h-9 w-9 animate-pulse rounded-full bg-[#E5E7EB]" />
