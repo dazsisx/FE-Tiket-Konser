@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Big_Shoulders } from "next/font/google";
@@ -15,11 +15,11 @@ import {
   CheckCircle2,
   KeyRound,
   ArrowRight,
-  Camera,
   Home,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { uploadAvatar, type AuthUser } from "@/utils/api";
+import AvatarPicker, { avatarFile, avatarSrc, type AvatarId } from "./AvatarPicker";
 import styles from "./profile.module.css";
 
 /**
@@ -136,7 +136,8 @@ export default function ProfileContent() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [avatarLoading, setAvatarLoading] = useState(false);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pendingAvatar, setPendingAvatar] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -161,23 +162,18 @@ export default function ProfileContent() {
   const roleNote = ROLE_NOTE[user.role] ?? ROLE_NOTE.pelanggan;
   const isStaff = user.role === "admin" || user.role === "admin_offline";
 
-  const handleAvatarChange = async (file: File | undefined) => {
-    if (!file) return;
+  // Avatar langsung tampil (optimistis); unggah ke server jalan di belakang.
+  const handlePickAvatar = async (id: AvatarId) => {
     setAvatarError(null);
-    if (!file.type.startsWith("image/")) {
-      setAvatarError("Pilih file gambar yang valid.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setAvatarError("Ukuran avatar maksimal 5MB.");
-      return;
-    }
+    setPendingAvatar(avatarSrc(id));
+    setPickerOpen(false);
+    setAvatarLoading(true);
     try {
-      setAvatarLoading(true);
-      updateUser(await uploadAvatar(file));
+      updateUser(await uploadAvatar(await avatarFile(id)));
     } catch (error) {
       setAvatarError(error instanceof Error ? error.message : "Avatar gagal diperbarui.");
     } finally {
+      setPendingAvatar(null);
       setAvatarLoading(false);
     }
   };
@@ -201,19 +197,19 @@ export default function ProfileContent() {
               <div className={`${styles.avatarWrap} ${styles.in}`} style={n(0)}>
                 <button
                   type="button"
-                  onClick={() => avatarInputRef.current?.click()}
+                  onClick={() => setPickerOpen(true)}
                   disabled={avatarLoading}
                   className={styles.avatar}
-                  aria-label="Ganti foto profil"
+                  aria-label="Pilih avatar profil"
                 >
-                  {user.avatar_url ? (
+                  {pendingAvatar || user.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={user.avatar_url} alt="Avatar profil" />
+                    <img src={pendingAvatar ?? user.avatar_url ?? ""} alt="Avatar profil" />
                   ) : (
                     <span className={styles.display}>{initials}</span>
                   )}
                   <span className={styles.avatarHover} aria-hidden="true">
-                    Ganti foto
+                    Pilih avatar
                   </span>
                   {avatarLoading && (
                     <span className={styles.avatarBusy} role="status" aria-label="Mengunggah foto">
@@ -221,19 +217,7 @@ export default function ProfileContent() {
                     </span>
                   )}
                 </button>
-                <span className={styles.camera} aria-hidden="true">
-                  <Camera size={14} />
-                </span>
-                <input
-                  ref={avatarInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  className="hidden"
-                  onChange={(e) => {
-                    void handleAvatarChange(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
+                <AvatarPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={(id) => void handlePickAvatar(id)} />
               </div>
 
               <div className="min-w-0">
@@ -411,4 +395,4 @@ export default function ProfileContent() {
       </div>
     </Shell>
   );
-}
+}

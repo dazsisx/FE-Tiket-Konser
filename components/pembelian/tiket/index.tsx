@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Big_Shoulders } from "next/font/google";
 import { ArrowRight, CalendarDays, MapPin, Minus, Plus, RotateCw } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
-import VenueMap from "@/components/ui/VenueMap";
+import VenueExplorer from "@/components/ui/VenueExplorer";
 import { resolveLayout } from "@/utils/venueLayouts";
 import { fetchEventById, formatRupiah, getImageUrl, type EventItem, type KategoriTiket } from "@/utils/api";
 import { KATEGORI_BY_SLUG, formatHariTanggal, formatJamWib, kategoriOf } from "@/utils/kategori";
@@ -192,7 +192,7 @@ export default function TicketSelection() {
                   ) : (
                     <>
                       <div className={styles.mapCard}>
-                        <VenueMap layout={resolveLayout(event)} tiers={tiers} selected={selected} saleOpen={saleOpen} onSelect={add} />
+                        <VenueExplorer layout={resolveLayout(event)} tiers={tiers} selected={selected} saleOpen={saleOpen} title={event.nama_event} onSelect={add} />
                       </div>
 
                       <h3 className={`${styles.display} ${styles.secTitle} mt-10`} style={{ fontSize: "1.6rem" }}>Daftar kelas</h3>

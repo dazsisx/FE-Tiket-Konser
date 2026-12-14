@@ -2,7 +2,8 @@
 
 import { useId } from "react";
 import { formatRupiah, type KategoriTiket } from "@/utils/api";
-import { AUTO_KEY, buildAutoLayout, type RectDef, type VenueLayout, type ZoneDef } from "@/utils/venueLayouts";
+import type { RectDef, VenueLayout, ZoneDef } from "@/utils/venueLayouts";
+import { GROUPS, mapTiersToZones } from "@/utils/venueMapping";
 
 /**
  * Denah per venue. Bentuk denah (zona, panggung, gate) datang dari `layout`
@@ -28,26 +29,8 @@ type Props = {
 const sisaOf = (k: KategoriTiket) =>
   Math.max(0, k.sisa_kuota ?? k.kuota - k.terjual);
 
-// ---------------------------------------------------------------------------
-// Pemetaan nama kategori → grup zona. Urutan penting: kata kunci yang lebih
-// spesifik ditaruh lebih dulu. SESUAIKAN dengan nama kategori di databasemu.
-// ---------------------------------------------------------------------------
-type Pattern = "dots" | "rows";
-
-const GROUPS: {
-  key: string;
-  title: string; // dipakai kalau zona belum punya kategori
-  match: string[];
-  fill: string;
-  text: string;
-  pattern: Pattern;
-}[] = [
-  { key: "lounge",   title: "LOUNGE",    match: ["lounge", "platinum"],                          fill: "#8B5CF6", text: "#FFFFFF", pattern: "rows" },
-  { key: "pit",      title: "FRONT PIT", match: ["pit", "vip", "diamond", "front"],              fill: "#E0475B", text: "#FFFFFF", pattern: "dots" },
-  { key: "balkon",   title: "BALKON",    match: ["balkon", "balcony", "upper", "cat 2", "cat2"], fill: "#4F6FB5", text: "#FFFFFF", pattern: "rows" },
-  { key: "sayap",    title: "TRIBUNE",   match: ["sayap", "wing", "tribune", "tribun", "cat 1", "cat1"], fill: "#F59E0B", text: "#3B2A00", pattern: "rows" },
-  { key: "festival", title: "FESTIVAL",  match: ["festival", "general", "reguler", "regular", "umum", "standing"], fill: "#0F766E", text: "#FFFFFF", pattern: "dots" },
-];
+// Pemetaan kategori -> zona (GROUPS, kata kunci, fallback) ada di utils/venueMapping.ts
+// dan dipakai bersama denah 3D, jadi 2D dan 3D selalu sama.
 
 /** Pilihan area untuk form admin: <option value={value}>{label}</option>. Key sama dengan GROUPS. */
 export const AREA_OPTIONS = [
@@ -95,60 +78,48 @@ function Block({ r }: { r: RectDef }) {
   );
 }
 
+export function OffMapChips({
+  offMap,
+  selected,
+  saleOpen = true,
+  onSelect,
+}: {
+  offMap: KategoriTiket[];
+  selected: Selection;
+  saleOpen?: boolean;
+  onSelect: (tier: KategoriTiket) => void;
+}) {
+  if (offMap.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
+      <span className="text-xs text-[#6B7280]">Kategori lain:</span>
+      {offMap.map((t) => {
+        const ok = saleOpen && sisaOf(t) > 0;
+        const active = selected?.id === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            disabled={!ok}
+            onClick={() => onSelect(t)}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${
+              active
+                ? "border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]"
+                : "border-[#E5E7EB] bg-white text-[#1F2937] hover:border-[#0F766E]"
+            }`}
+          >
+            {t.nama_kelas} · {formatRupiah(t.harga)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function VenueMap({ layout: layoutProp, tiers, selected, onSelect, saleOpen = true }: Props) {
   const uid = useId().replace(/:/g, "");
-  // Denah otomatis: bentuk dibangun dari kategori yang ada.
-  const isAuto = layoutProp.key === AUTO_KEY;
-  const layout = isAuto ? buildAutoLayout(tiers) : layoutProp;
+  const { layout, zoneTier, offMap } = mapTiersToZones(layoutProp, tiers);
   const styleOf = (zone: ZoneDef) => zone.style ?? GROUPS.find((g) => g.key === zone.group)!;
-
-  // Tiap ZONA adalah satu slot yang bisa diisi satu kategori. Zona satu grup
-  // (mis. sayap kiri & kanan) bisa diisi kategori berbeda.
-  const zoneTier = new Map<string, KategoriTiket>();
-  const used = new Set<number>();
-  const freeZone = (group?: string) =>
-    layout.zones.find((z) => !zoneTier.has(z.id) && (!group || z.group === group));
-  const place = (t: KategoriTiket, group?: string) => {
-    const z = freeZone(group);
-    if (!z) return false;
-    zoneTier.set(z.id, t);
-    used.add(t.id);
-    return true;
-  };
-
-  if (isAuto) {
-    for (const z of layout.zones) {
-      const t = tiers.find((x) => x.id === z.tierId);
-      if (t) { zoneTier.set(z.id, t); used.add(t.id); }
-    }
-  }
-  // 0) Kategori yang area-nya diatur admin (kolom `area`) mengklaim zona grup itu lebih dulu.
-  for (const t of tiers) {
-    if (!isAuto && t.area) place(t, t.area);
-  }
-  // 1) Sisanya dicocokkan lewat kata kunci nama kelas.
-  for (const t of tiers) {
-    if (isAuto || used.has(t.id)) continue;
-    const name = t.nama_kelas.toLowerCase();
-    const g = GROUPS.find((x) => x.match.some((m) => name.includes(m)));
-    if (g) place(t, g.key);
-  }
-  // 2) Yang belum kebagian mengisi zona kosong: urut grup fallbackOrder, lalu zona mana pun yang kosong.
-  for (const t of tiers) {
-    if (isAuto || used.has(t.id)) continue;
-    let done = false;
-    for (const key of layout.fallbackOrder) {
-      if (place(t, key)) { done = true; break; }
-    }
-    if (!done) place(t);
-  }
-  // 3) Zona kembar yang masih kosong meniru kategori dari grup yang sama (sayap kiri = kanan).
-  for (const z of layout.zones) {
-    if (zoneTier.has(z.id)) continue;
-    const twin = layout.zones.find((o) => o.group === z.group && zoneTier.has(o.id));
-    if (twin) zoneTier.set(z.id, zoneTier.get(twin.id)!);
-  }
-  const offMap = tiers.filter((t) => !used.has(t.id));
 
   return (
     <div>
@@ -308,30 +279,7 @@ export default function VenueMap({ layout: layoutProp, tiers, selected, onSelect
         })}
       </svg>
 
-      {offMap.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
-          <span className="text-xs text-[#6B7280]">Kategori lain:</span>
-          {offMap.map((t) => {
-            const ok = saleOpen && sisaOf(t) > 0;
-            const active = selected?.id === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                disabled={!ok}
-                onClick={() => onSelect(t)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${
-                  active
-                    ? "border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]"
-                    : "border-[#E5E7EB] bg-white text-[#1F2937] hover:border-[#0F766E]"
-                }`}
-              >
-                {t.nama_kelas} · {formatRupiah(t.harga)}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <OffMapChips offMap={offMap} selected={selected} saleOpen={saleOpen} onSelect={onSelect} />
     </div>
   );
 }
