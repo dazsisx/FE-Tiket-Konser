@@ -44,6 +44,12 @@ export default function VenueExplorer({
     );
   }
 
+  const zoneInfo = (ids: number[]) => {
+    const ts = tiers.filter((t) => ids.includes(t.id));
+    const sisa = ts.reduce((a, t) => a + Math.max(0, t.sisa_kuota ?? t.kuota - t.terjual), 0);
+    const min = Math.min(...ts.map((t) => Number(t.harga) || 0));
+    return sisa > 0 && saleOpen ? `${ts.length > 1 ? "mulai " : ""}${formatRupiah(min)} · sisa ${sisa}` : saleOpen ? "habis" : "ditutup";
+  };
   const zone = layout.zones.find((z) => z.id === active);
   const zoneTiers = zone ? tiers.filter((t) => zone.tierIds.includes(t.id)) : [];
 
@@ -92,10 +98,13 @@ export default function VenueExplorer({
               type="button"
               aria-label={`Lihat dari zona ${z.label}`}
               onClick={() => mapRef.current?.enterZone(z.id)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#F3F4F6] px-3 text-[13px] font-bold text-[#1F2937] hover:bg-[#E5E7EB]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-2xl bg-[#F3F4F6] px-3.5 py-1 text-[13px] font-bold text-[#1F2937] hover:bg-[#E5E7EB]"
             >
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: z.fill }} />
-              {z.label}
+              <span className="text-left leading-tight">
+                {z.label}
+                <span className="block text-[11px] font-medium text-[#6B7280]">{zoneInfo(z.tierIds)}</span>
+              </span>
             </button>
           ))}
         </div>
