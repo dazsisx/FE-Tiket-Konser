@@ -4,7 +4,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 import type { VenueSceneApi } from "@/utils/venue3d/scene";
 import type { Scene3DInput } from "@/utils/venueGenerator";
 
-export type VenueMap3DHandle = { enterZone: (zoneId: string) => void; exit: () => void };
+export type VenueMap3DHandle = { enterZone: (zoneId: string) => void; focusZone: (zoneId: string | null) => void; exit: () => void };
 
 /**
  * Venue 3D otomatis (three.js). Scene-nya file yang sama dengan aplikasi mobile
@@ -12,6 +12,7 @@ export type VenueMap3DHandle = { enterZone: (zoneId: string) => void; exit: () =
  */
 export default function VenueMap3D({
   input,
+  onPickZone,
   onEnterZone,
   onOverview,
   onUnsupported,
@@ -19,6 +20,8 @@ export default function VenueMap3D({
   className = "",
 }: {
   input: Scene3DInput;
+  /** Zona diketuk (null = ketuk di luar zona). Belum masuk first-person. */
+  onPickZone: (zoneId: string | null) => void;
   onEnterZone: (zoneId: string) => void;
   onOverview: () => void;
   /** WebGL tidak ada / scene gagal. Tidak ada fallback 2D; pemanggil menampilkan pesan. */
@@ -29,6 +32,7 @@ export default function VenueMap3D({
   const hostRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<VenueSceneApi | null>(null);
   const inputRef = useRef(input);
+  const pickRef = useRef(onPickZone);
   const enterRef = useRef(onEnterZone);
   const overviewRef = useRef(onOverview);
   const failRef = useRef(onUnsupported);
@@ -36,6 +40,7 @@ export default function VenueMap3D({
 
   useEffect(() => {
     inputRef.current = input;
+    pickRef.current = onPickZone;
     enterRef.current = onEnterZone;
     overviewRef.current = onOverview;
     failRef.current = onUnsupported;
@@ -43,6 +48,7 @@ export default function VenueMap3D({
 
   useImperativeHandle(ref, () => ({
     enterZone: (id) => apiRef.current?.enterZone(id),
+    focusZone: (id) => apiRef.current?.focusZone(id),
     exit: () => apiRef.current?.exit(),
   }));
 
@@ -63,6 +69,7 @@ export default function VenueMap3D({
             host,
             inputRef.current,
             {
+              onPickZone: (id) => pickRef.current(id),
               onEnterZone: (id) => enterRef.current(id),
               onOverview: () => overviewRef.current(),
               onError: () => failRef.current(),
@@ -88,7 +95,7 @@ export default function VenueMap3D({
   }, [input]);
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-[#0b1211] ${className}`}>
+    <div className={`relative overflow-hidden rounded-2xl bg-[#1c2227] ${className}`}>
       <div
         ref={hostRef}
         className="h-[430px] w-full touch-pan-y sm:h-[520px] lg:h-[580px]"

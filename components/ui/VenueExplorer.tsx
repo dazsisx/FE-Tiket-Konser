@@ -26,13 +26,27 @@ export default function VenueExplorer({
 }) {
   const mapRef = useRef<VenueMap3DHandle>(null);
   const [active, setActive] = useState<string | null>(null);
+  const [fpv, setFpv] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const layout = useMemo(() => generateVenue(tiers), [tiers]);
   const input = useMemo(() => buildSceneInput(layout, tiers, selected, saleOpen, title), [layout, tiers, selected, saleOpen, title]);
 
-  const onEnter = useCallback((id: string) => setActive(id), []);
-  const onOverview = useCallback(() => setActive(null), []);
+  // ketuk zona = sorot + tampilkan pilihan; first-person hanya lewat tombol "Lihat dari sini"
+  const onPick = useCallback((id: string | null) => setActive(id), []);
+  const onEnter = useCallback((id: string) => {
+    setActive(id);
+    setFpv(true);
+  }, []);
+  const onOverview = useCallback(() => setFpv(false), []);
+  const pickChip = (id: string) => {
+    setActive(id);
+    mapRef.current?.focusZone(id);
+  };
+  const closeZone = () => {
+    setActive(null);
+    mapRef.current?.focusZone(null);
+  };
   const unsupported = useCallback(() => setFailed(true), []);
 
   if (failed) {
@@ -55,17 +69,28 @@ export default function VenueExplorer({
 
   return (
     <div className="space-y-3">
-      <VenueMap3D ref={mapRef} input={input} onEnterZone={onEnter} onOverview={onOverview} onUnsupported={unsupported} />
+      <VenueMap3D ref={mapRef} input={input} onPickZone={onPick} onEnterZone={onEnter} onOverview={onOverview} onUnsupported={unsupported} />
 
       {zone ? (
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: zone.fill }} />
             <h3 className="flex-1 text-base font-extrabold text-[#1F2937]">{zone.label}</h3>
-            <button type="button" onClick={() => mapRef.current?.exit()} className="text-xs font-bold text-[#0F766E] hover:underline">
-              Kembali ke denah
-            </button>
+            {fpv ? (
+              <button type="button" onClick={() => mapRef.current?.exit()} className="text-xs font-bold text-[#0F766E] hover:underline">
+                Kembali ke denah
+              </button>
+            ) : (
+              <button type="button" onClick={closeZone} className="text-xs font-bold text-[#0F766E] hover:underline">
+                Tutup
+              </button>
+            )}
           </div>
+          {!fpv && (
+            <button type="button" onClick={() => mapRef.current?.enterZone(zone.id)} className="mt-3 min-h-10 w-full rounded-xl bg-[#1F2937] text-[13px] font-extrabold text-white hover:bg-[#111827]">
+              Lihat dari sini (first-person)
+            </button>
+          )}
           {zoneTiers.map((t) => {
             const sisa = Math.max(0, t.sisa_kuota ?? t.kuota - t.terjual);
             const ok = saleOpen && sisa > 0;
@@ -90,15 +115,17 @@ export default function VenueExplorer({
             );
           })}
         </div>
-      ) : (
+      ) : null}
+
+      {!fpv && (
         <div className="flex flex-wrap gap-2">
           {layout.zones.map((z) => (
             <button
               key={z.id}
               type="button"
-              aria-label={`Lihat dari zona ${z.label}`}
-              onClick={() => mapRef.current?.enterZone(z.id)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-2xl bg-[#F3F4F6] px-3.5 py-1 text-[13px] font-bold text-[#1F2937] hover:bg-[#E5E7EB]"
+              aria-label={`Pilih zona ${z.label}`}
+              onClick={() => pickChip(z.id)}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-2xl px-3.5 py-1 text-[13px] font-bold text-[#1F2937] ${active === z.id ? "bg-[#ECFDF5] ring-2 ring-[#0F766E]" : "bg-[#F3F4F6] hover:bg-[#E5E7EB]"}`}
             >
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: z.fill }} />
               <span className="text-left leading-tight">
