@@ -1,91 +1,105 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import VenueMap, { OffMapChips } from "@/components/ui/VenueMap";
-import VenueMap3D from "@/components/ui/VenueMap3D";
-import type { KategoriTiket } from "@/utils/api";
-import type { VenueLayout } from "@/utils/venueLayouts";
-import { buildScene3DInput } from "@/utils/venueMapping";
+import { useCallback, useMemo, useRef, useState } from "react";
+import VenueMap3D, { type VenueMap3DHandle } from "@/components/ui/VenueMap3D";
+import { formatRupiah, type KategoriTiket } from "@/utils/api";
+import { buildSceneInput, generateVenue } from "@/utils/venueGenerator";
 
 type Selection = { id: number; qty: number } | null;
 
-/** Denah 3D dipakai kalau kategori tiket 3 atau lebih; di bawah itu denah 2D. */
-export const MIN_TIERS_FOR_3D = 3;
-
 /**
- * Pemilih denah: 2D bila kategori < 3 (atau WebGL tidak tersedia), selain itu 3D
- * dengan tombol untuk pindah ke denah 2D.
+ * Venue 3D otomatis dari kategori tiket. Tidak ada denah 2D: kalau WebGL tidak
+ * tersedia, pembeli memilih lewat daftar kelas di bawah.
  */
 export default function VenueExplorer({
-  layout,
   tiers,
   selected,
   saleOpen = true,
   title = "",
   onSelect,
 }: {
-  layout: VenueLayout;
   tiers: KategoriTiket[];
   selected: Selection;
   saleOpen?: boolean;
   title?: string;
   onSelect: (tier: KategoriTiket) => void;
 }) {
-  const [mode, setMode] = useState<"3d" | "2d">("3d");
+  const mapRef = useRef<VenueMap3DHandle>(null);
+  const [active, setActive] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [note, setNote] = useState("");
-  const eligible = tiers.length >= MIN_TIERS_FOR_3D && !failed;
-  const show3D = eligible && mode === "3d";
 
-  const { input, mapping } = useMemo(() => buildScene3DInput(layout, tiers, selected, saleOpen, title), [layout, tiers, selected, saleOpen, title]);
+  const layout = useMemo(() => generateVenue(tiers), [tiers]);
+  const input = useMemo(() => buildSceneInput(layout, tiers, selected, saleOpen, title), [layout, tiers, selected, saleOpen, title]);
 
-  const onPick = useCallback(
-    (tierId: number | null) => {
-      const tier = tiers.find((t) => t.id === tierId);
-      if (!tier) return;
-      const z = input.zones.find((x) => x.tierId === tier.id);
-      if (!z?.available) {
-        setNote(saleOpen ? `${tier.nama_kelas} sudah habis.` : "Penjualan tiket sedang tidak dibuka.");
-        return;
-      }
-      setNote("");
-      if (selected?.id !== tier.id) onSelect(tier);
-    },
-    [tiers, input.zones, saleOpen, selected?.id, onSelect],
-  );
+  const onEnter = useCallback((id: string) => setActive(id), []);
+  const onOverview = useCallback(() => setActive(null), []);
   const unsupported = useCallback(() => setFailed(true), []);
 
-  const toggle = eligible && (
-    <div role="tablist" className="mb-3 inline-flex rounded-full bg-[#F3F4F6] p-1">
-      {(["3d", "2d"] as const).map((m) => (
-        <button
-          key={m}
-          type="button"
-          role="tab"
-          aria-selected={mode === m}
-          onClick={() => setMode(m)}
-          className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${mode === m ? "bg-[#1F2937] text-white" : "text-[#6B7280] hover:text-[#1F2937]"}`}
-        >
-          {m === "3d" ? "Tampilan 3D" : "Denah 2D"}
-        </button>
-      ))}
-    </div>
-  );
-
-  if (!show3D) {
+  if (failed) {
     return (
-      <div>
-        {toggle}
-        <VenueMap layout={layout} tiers={tiers} selected={selected} saleOpen={saleOpen} onSelect={onSelect} />
+      <div className="rounded-2xl bg-[#F3F4F6] p-4">
+        <p className="text-sm font-bold text-[#1F2937]">Tampilan 3D tidak tersedia di perangkat ini</p>
+        <p className="text-sm text-[#6B7280]">Pilih kelas tiket dari daftar di bawah.</p>
       </div>
     );
   }
+
+  const zone = layout.zones.find((z) => z.id === active);
+  const zoneTiers = zone ? tiers.filter((t) => zone.tierIds.includes(t.id)) : [];
+
   return (
-    <div>
-      {toggle}
-      <VenueMap3D input={input} onPick={onPick} onUnsupported={unsupported} />
-      {note && <p className="mt-2 text-sm font-semibold text-[#B91C1C]">{note}</p>}
-      <OffMapChips offMap={mapping.offMap} selected={selected} saleOpen={saleOpen} onSelect={onSelect} />
+    <div className="space-y-3">
+      <VenueMap3D ref={mapRef} input={input} onEnterZone={onEnter} onOverview={onOverview} onUnsupported={unsupported} />
+
+      {zone ? (
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: zone.fill }} />
+            <h3 className="flex-1 text-base font-extrabold text-[#1F2937]">{zone.label}</h3>
+            <button type="button" onClick={() => mapRef.current?.exit()} className="text-xs font-bold text-[#0F766E] hover:underline">
+              Kembali ke denah
+            </button>
+          </div>
+          {zoneTiers.map((t) => {
+            const sisa = Math.max(0, t.sisa_kuota ?? t.kuota - t.terjual);
+            const ok = saleOpen && sisa > 0;
+            const isSel = selected?.id === t.id;
+            return (
+              <div key={t.id} className="mt-3 flex items-center gap-3 border-t border-[#F3F4F6] pt-3">
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-[#1F2937]">{t.nama_kelas}</p>
+                  <p className="text-xs text-[#6B7280]">
+                    {formatRupiah(t.harga)} · {ok ? `sisa ${sisa}` : saleOpen ? "habis" : "ditutup"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!ok || isSel}
+                  onClick={() => onSelect(t)}
+                  className={`min-h-9 rounded-full border-[1.5px] px-4 text-[13px] font-extrabold disabled:opacity-40 ${isSel ? "border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]" : "border-[#1F2937] text-[#1F2937]"}`}
+                >
+                  {isSel ? `Dipilih ×${selected?.qty}` : "Pilih"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {layout.zones.map((z) => (
+            <button
+              key={z.id}
+              type="button"
+              aria-label={`Lihat dari zona ${z.label}`}
+              onClick={() => mapRef.current?.enterZone(z.id)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#F3F4F6] px-3 text-[13px] font-bold text-[#1F2937] hover:bg-[#E5E7EB]"
+            >
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: z.fill }} />
+              {z.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

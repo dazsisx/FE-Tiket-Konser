@@ -1,37 +1,50 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { VenueSceneApi } from "@/utils/venue3d/scene";
-import type { Scene3DInput } from "@/utils/venueMapping";
+import type { Scene3DInput } from "@/utils/venueGenerator";
+
+export type VenueMap3DHandle = { enterZone: (zoneId: string) => void; exit: () => void };
 
 /**
- * Denah 3D (three.js). Scene-nya file yang sama dengan aplikasi mobile
+ * Venue 3D otomatis (three.js). Scene-nya file yang sama dengan aplikasi mobile
  * (utils/venue3d/scene.ts); three.js dimuat lazy supaya halaman lain tidak ikut berat.
  */
 export default function VenueMap3D({
   input,
-  onPick,
+  onEnterZone,
+  onOverview,
   onUnsupported,
+  ref,
   className = "",
 }: {
   input: Scene3DInput;
-  onPick: (tierId: number | null) => void;
-  /** Dipanggil kalau WebGL tidak ada / scene gagal, supaya pemanggil jatuh ke denah 2D. */
+  onEnterZone: (zoneId: string) => void;
+  onOverview: () => void;
+  /** WebGL tidak ada / scene gagal. Tidak ada fallback 2D; pemanggil menampilkan pesan. */
   onUnsupported: () => void;
+  ref?: Ref<VenueMap3DHandle>;
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<VenueSceneApi | null>(null);
   const inputRef = useRef(input);
-  const pickRef = useRef(onPick);
+  const enterRef = useRef(onEnterZone);
+  const overviewRef = useRef(onOverview);
   const failRef = useRef(onUnsupported);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     inputRef.current = input;
-    pickRef.current = onPick;
+    enterRef.current = onEnterZone;
+    overviewRef.current = onOverview;
     failRef.current = onUnsupported;
   });
+
+  useImperativeHandle(ref, () => ({
+    enterZone: (id) => apiRef.current?.enterZone(id),
+    exit: () => apiRef.current?.exit(),
+  }));
 
   useEffect(() => {
     const host = hostRef.current;
@@ -46,10 +59,16 @@ export default function VenueMap3D({
           return;
         }
         try {
-          api = m.createVenueScene(host, inputRef.current, {
-            onPick: (_zoneId, tierId) => pickRef.current(tierId),
-            onError: () => failRef.current(),
-          });
+          api = m.createVenueScene(
+            host,
+            inputRef.current,
+            {
+              onEnterZone: (id) => enterRef.current(id),
+              onOverview: () => overviewRef.current(),
+              onError: () => failRef.current(),
+            },
+            {},
+          );
           apiRef.current = api;
           setReady(true);
         } catch {
@@ -70,10 +89,13 @@ export default function VenueMap3D({
 
   return (
     <div className={`relative overflow-hidden rounded-2xl bg-[#0b1211] ${className}`}>
-      <div ref={hostRef} className="h-[430px] w-full sm:h-[520px] lg:h-[580px]" role="img" aria-label="Denah venue 3D. Geser untuk memutar, cubit atau gulir untuk zoom." />
-      {!ready && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-[#fff8ea]/80">Memuat denah 3D…</div>
-      )}
+      <div
+        ref={hostRef}
+        className="h-[430px] w-full touch-pan-y sm:h-[520px] lg:h-[580px]"
+        role="img"
+        aria-label="Venue 3D otomatis. Ketuk zona untuk melihat dari sana, geser untuk memutar, gulir atau cubit untuk zoom."
+      />
+      {!ready && <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-[#fff8ea]/80">Memuat venue 3D…</div>}
     </div>
   );
 }
