@@ -276,7 +276,6 @@ const ROLE_WORDS: [Role, string[]][] = [
 ];
 // Kolom `area` dari admin (kalau diisi) menang atas tebakan dari nama kelas.
 const AREA_ROLE: Record<string, Role> = { pit: "front", lounge: "front", festival: "floor", sayap: "side", balkon: "back" };
-const ROLE_RANK: Record<Role, number> = { front: 0, floor: 1, side: 1, back: 2 };
 
 export function roleOf(t: AutoTier): Role {
   if (t.area && AREA_ROLE[t.area]) return AREA_ROLE[t.area];
@@ -285,8 +284,8 @@ export function roleOf(t: AutoTier): Role {
   return "floor";
 }
 
-const byFrontToBack = (a: AutoTier, b: AutoTier) =>
-  ROLE_RANK[roleOf(a)] - ROLE_RANK[roleOf(b)] || Number(b.harga) - Number(a.harga) || a.id - b.id;
+// Termahal selalu paling dekat panggung (peran dari nama/area hanya menentukan bentuk denah, bukan urutan).
+const byFrontToBack = (a: AutoTier, b: AutoTier) => Number(b.harga) - Number(a.harga) || a.id - b.id;
 const byPrice = (a: AutoTier, b: AutoTier) => Number(b.harga) - Number(a.harga) || a.id - b.id;
 
 const CX = 450;

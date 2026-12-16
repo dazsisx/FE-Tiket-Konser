@@ -35,6 +35,11 @@ export const GROUPS: GroupDef[] = [
   { key: "festival", title: "FESTIVAL", match: ["festival", "general", "reguler", "regular", "umum", "standing"], fill: "#0F766E", text: "#FFFFFF", pattern: "dots" },
 ];
 
+/** Urutan grup zona dari paling dekat sampai paling jauh dari panggung (berlaku di semua denah preset). */
+export const DEPTH_ORDER = ["pit", "festival", "sayap", "lounge", "balkon"];
+
+const byPriceDesc = (a: TierLike, b: TierLike) => Number(b.harga) - Number(a.harga) || a.id - b.id;
+
 export const sisaOfTier = (t: TierLike) => Math.max(0, t.sisa_kuota ?? t.kuota - t.terjual);
 
 export type ZoneMapping<T extends TierLike> = {
@@ -71,24 +76,18 @@ export function mapTiersToZones<T extends TierLike>(layoutProp: VenueLayout, tie
   }
   // 0) kolom `area` dari admin mengklaim zona grup itu lebih dulu
   for (const t of tiers) if (!isAuto && t.area) place(t, t.area);
-  // 1) sisanya lewat kata kunci nama kelas
-  for (const t of tiers) {
-    if (isAuto || used.has(t.id)) continue;
-    const name = t.nama_kelas.toLowerCase();
-    const g = GROUPS.find((x) => x.match.some((m) => name.includes(m)));
-    if (g) place(t, g.key);
+  // 1) sisanya diurutkan dari harga termahal: yang termahal mendapat zona paling dekat panggung.
+  //    Satu zona per grup dulu (zona kembar kiri/kanan menampilkan kategori yang sama), urutan grup = DEPTH_ORDER.
+  const rest = tiers.filter((t) => !isAuto && !used.has(t.id)).sort(byPriceDesc);
+  const groupsNearToFar = DEPTH_ORDER.filter((g) => layout.zones.some((z) => z.group === g));
+  for (const t of rest) {
+    const g = groupsNearToFar.find((key) => !layout.zones.some((z) => z.group === key && zoneTier.has(z.id)));
+    if (g) place(t, g);
   }
-  // 2) yang belum kebagian mengisi zona kosong menurut fallbackOrder
-  for (const t of tiers) {
-    if (isAuto || used.has(t.id)) continue;
-    let done = false;
-    for (const key of layout.fallbackOrder) {
-      if (place(t, key)) {
-        done = true;
-        break;
-      }
-    }
-    if (!done) place(t);
+  // 2) kategori yang masih tersisa (lebih banyak dari jumlah grup) mengisi zona kosong, tetap dari yang termahal
+  for (const t of rest) {
+    if (used.has(t.id)) continue;
+    place(t);
   }
   // 3) zona kembar menampilkan kategori yang sama
   for (const z of layout.zones) {

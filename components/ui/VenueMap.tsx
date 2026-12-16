@@ -9,9 +9,9 @@ import { GROUPS, mapTiersToZones } from "@/utils/venueMapping";
  * Denah per venue. Bentuk denah (zona, panggung, gate) datang dari `layout`
  * (lihat utils/venueLayouts.ts), jadi tiap event bisa punya denah berbeda.
  *
- * Tiap zona dipetakan ke satu kategori tiket dari API lewat kata kunci pada
- * `nama_kelas` (lihat GROUPS). Kategori yang namanya tidak cocok mengisi zona
- * kosong sesuai `layout.fallbackOrder`. Kategori yang tidak kebagian zona
+ * Tiap zona dipetakan ke satu kategori tiket dari API: kolom `area` (kalau diisi admin)
+ * mengklaim zona grupnya, sisanya diurutkan dari harga termahal ke zona terdekat
+ * panggung (lihat DEPTH_ORDER di utils/venueMapping.ts). Kategori yang tidak kebagian zona
  * (atau yang grupnya tidak ada di layout ini) muncul sebagai tombol
  * "Kategori lain" di bawah denah, jadi tidak ada kategori yang hilang.
  */
@@ -32,7 +32,7 @@ const sisaOf = (k: KategoriTiket) =>
 // Pemetaan kategori -> zona (GROUPS, kata kunci, fallback) ada di utils/venueMapping.ts
 // dan dipakai bersama denah 3D, jadi 2D dan 3D selalu sama.
 
-/** Pilihan area untuk form admin: <option value={value}>{label}</option>. Key sama dengan GROUPS. */
+/** Pilihan area untuk form admin: <option value={value}>{label}</option>. Kosong = otomatis (termahal dekat panggung). Key sama dengan GROUPS. */
 export const AREA_OPTIONS = [
   { value: "pit", label: "Front Pit" },
   { value: "festival", label: "Festival" },
