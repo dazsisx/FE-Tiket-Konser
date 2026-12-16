@@ -2,15 +2,16 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BarChart3, CalendarDays, ClipboardList, FileText, LayoutDashboard, LogOut, Menu, Music2, ScrollText, UserCog, Wallet, X } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, FileText, LayoutDashboard, LogOut, Menu, Music2, ScrollText, UserCog, Wallet, X, Tags } from "lucide-react";
 import LokinLogo from "@/components/ui/LokinLogo";
 
-type AdminSection = "dashboard" | "artists" | "events" | "orders" | "sales-report" | "loket-laporan" | "loket-shift" | "accounts" | "audit";
+type AdminSection = "dashboard" | "artists" | "events" | "categories" | "orders" | "sales-report" | "loket-laporan" | "loket-shift" | "accounts" | "audit" | "scan";
 
 const navigation = [
   { label: "Ringkasan", href: "/admin", icon: LayoutDashboard, section: "dashboard" as const },
   { label: "Artis", href: "/admin/artists", icon: Music2, section: "artists" as const },
   { label: "Acara & Tiket", href: "/admin/events", icon: CalendarDays, section: "events" as const },
+  { label: "Kategori", href: "/admin/categories", icon: Tags, section: "categories" as const },
   { label: "Pesanan", href: "/admin/orders", icon: ClipboardList, section: "orders" as const },
   { label: "Laporan Penjualan", href: "/admin/laporan", icon: BarChart3, section: "sales-report" as const },
   { label: "Laporan Loket", href: "/admin/loket/laporan", icon: FileText, section: "loket-laporan" as const },

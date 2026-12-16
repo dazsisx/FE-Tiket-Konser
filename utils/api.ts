@@ -324,8 +324,9 @@ export async function saveAdminEvent(id: number | null, body: FormData): Promise
   return res.data;
 }
 
-export async function deleteAdminEvent(id: number): Promise<void> {
-  await apiFetch<ApiMessageResponse>(`/event/${id}`, { method: "DELETE" });
+export async function deleteAdminEvent(id: number, force: boolean = false): Promise<void> {
+  const url = force ? `/event/${id}?force=true` : `/event/${id}`;
+  await apiFetch<ApiMessageResponse>(url, { method: "DELETE" });
 }
 
 export async function setAdminEventStatus(id: number, status: "buka" | "tutup"): Promise<EventItem> {
