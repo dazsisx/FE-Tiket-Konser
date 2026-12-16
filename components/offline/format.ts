@@ -55,7 +55,7 @@ export function metodeOf(order: Pick<PesananOffline, "metode_bayar">): "tunai" |
 }
 
 export function metodeLabel(order: Pick<PesananOffline, "metode_bayar">): string {
-  return metodeOf(order) === "midtrans" ? "Midtrans" : "Tunai";
+  return metodeOf(order) === "midtrans" ? "Non-tunai" : "Tunai";
 }
 
 /** Label + warna status yang dipakai di riwayat & struk. Transaksi void tampil "Dibatalkan", bukan "Ditolak". */

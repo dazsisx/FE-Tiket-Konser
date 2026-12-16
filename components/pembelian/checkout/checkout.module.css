@@ -150,3 +150,29 @@
   .skel { animation: none; }
   .agree, .go, .go svg, .noticeBtn { transition: none; }
 }
+
+/* ===== desktop (lg+): ringkas supaya satu layar cukup. Mobile/tablet tidak berubah. ===== */
+@media (min-width: 1024px) {
+  .kicker { font-size: 0.68rem; }
+  .kicker::after { width: 1.75rem; }
+  .title { margin-top: 0.25rem; font-size: 2.1rem; line-height: 1; }
+  .meta { margin: 0; flex-direction: column; align-items: flex-end; gap: 0.2rem; font-size: 0.86rem; }
+  .back { padding: 0.35rem 0.85rem 0.35rem 0.55rem; font-size: 0.82rem; }
+  .step { font-size: 0.8rem; }
+
+  .secRow { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1rem; }
+  .secTitle { font-size: 1.6rem; }
+  .secBar { display: none; }
+  .secRow .hint { margin-top: 0; font-size: 0.82rem; }
+
+  .cardHead { padding: 0.6rem 1rem; }
+  .cardBody { padding: 0.8rem 1rem 0.9rem; font-size: 0.86rem; line-height: 1.5; }
+  .agreeList { gap: 0.5rem; }
+  .agree { padding: 0.6rem 0.8rem; font-size: 0.82rem; }
+
+  .summary .sumTop { padding: 0.85rem 1.1rem 0.7rem; }
+  .summary .sumEvent { font-size: 1.1rem; }
+  .summary .sumBottom { padding: 0.8rem 1.1rem 1.1rem; }
+  .summary .total { margin-top: 0.7rem; padding-top: 0.6rem; }
+  .summary .totalAmt { font-size: 2.1rem; }
+}

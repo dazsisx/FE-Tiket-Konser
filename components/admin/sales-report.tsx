@@ -14,10 +14,10 @@ type Channel = "semua" | "online" | "offline";
 const filterInput = "h-10 rounded-lg border border-[#D8DEDA] bg-white px-3 text-sm outline-none focus:border-[#0F766E]";
 const presetBtn = "h-10 rounded-lg border border-[#D8DEDA] bg-white px-3 text-xs font-bold hover:bg-[#F4F8F6]";
 
-const metodeLabel = { tunai: "Tunai (loket)", midtrans: "Midtrans", transfer_manual: "Transfer manual (lama)" } as const;
+const metodeLabel = { tunai: "Tunai (loket)", midtrans: "Non-tunai", transfer_manual: "Transfer manual (lama)" } as const;
 const refundLabel: Record<RefundStatus, { label: string; sub: string }> = {
   tunai: { label: "Dikembalikan tunai", sub: "Uang kembali dari laci loket" },
-  berhasil: { label: "Dana sudah kembali", sub: "Lewat Midtrans atau ditandai selesai" },
+  berhasil: { label: "Dana sudah kembali", sub: "Lewat payment gateway atau ditandai selesai" },
   menunggu: { label: "Menunggu konfirmasi gateway", sub: "Perlu dicoba ulang di menu Pesanan" },
   manual: { label: "Perlu dikembalikan manual", sub: "Tandai selesai di menu Pesanan" },
 };

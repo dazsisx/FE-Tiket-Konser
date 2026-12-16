@@ -134,10 +134,10 @@ export default function AdminOrders() {
     if (kind === "setujui") {
       return {
         title: `Setujui pembayaran pesanan #${order.id}?`,
-        description: `Pesanan ${total} akan ditandai lunas dan tiket diterbitkan. Keputusan ini tercatat atas nama Anda. Jika Midtrans belum mencatat pembayaran untuk pesanan ini, catatan alasan wajib diisi.`,
+        description: `Pesanan ${total} akan ditandai lunas dan tiket diterbitkan. Keputusan ini tercatat atas nama Anda. Jika payment gateway belum mencatat pembayaran untuk pesanan ini, catatan alasan wajib diisi.`,
         confirmLabel: "Setujui",
         tone: "primary",
-        fields: [{ name: "catatan", label: "Catatan", type: "textarea", maxLength: 300, placeholder: "mis. bukti transfer sudah dicek", hint: "Wajib (min. 5 karakter) bila pembayaran belum tercatat di Midtrans." }],
+        fields: [{ name: "catatan", label: "Catatan", type: "textarea", maxLength: 300, placeholder: "mis. bukti transfer sudah dicek", hint: "Wajib (min. 5 karakter) bila pembayaran belum tercatat di payment gateway." }],
       };
     }
     if (kind === "tolak") {
@@ -152,7 +152,7 @@ export default function AdminOrders() {
     if (kind === "refund") {
       return {
         title: `Refund pesanan #${order.id}?`,
-        description: `Pesanan dibatalkan, semua tiketnya tidak bisa dipakai lagi, kuota dikembalikan, dan ${total} dikembalikan ke pembeli lewat Midtrans (bila metode bayarnya mendukung; jika tidak, pesanan ditandai "Refund manual"). Tindakan ini tidak bisa dibatalkan.`,
+        description: `Pesanan dibatalkan, semua tiketnya tidak bisa dipakai lagi, kuota dikembalikan, dan ${total} dikembalikan ke pembeli lewat payment gateway (bila metode bayarnya mendukung; jika tidak, pesanan ditandai "Refund manual"). Tindakan ini tidak bisa dibatalkan.`,
         confirmLabel: "Batalkan & refund",
         tone: "danger",
         fields: [{ name: "alasan", label: "Alasan refund", type: "textarea", required: true, maxLength: 200, placeholder: "mis. acara dibatalkan penyelenggara" }],
@@ -160,11 +160,11 @@ export default function AdminOrders() {
     }
     return {
       title: `Tandai refund pesanan #${order.id} selesai?`,
-      description: `Gunakan setelah ${total} benar-benar sudah dikembalikan ke pembeli lewat dashboard Midtrans atau transfer manual.`,
+      description: `Gunakan setelah ${total} benar-benar sudah dikembalikan ke pembeli lewat dashboard payment gateway atau transfer manual.`,
       confirmLabel: "Tandai selesai",
       tone: "primary",
       fields: [
-        { name: "referensi", label: "Referensi pengembalian", required: true, maxLength: 100, placeholder: "mis. nomor transfer / ID refund Midtrans" },
+        { name: "referensi", label: "Referensi pengembalian", required: true, maxLength: 100, placeholder: "mis. nomor transfer / ID refund payment gateway" },
         { name: "catatan", label: "Catatan (opsional)", type: "textarea", maxLength: 300 },
       ],
     };

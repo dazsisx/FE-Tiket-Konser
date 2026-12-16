@@ -98,7 +98,7 @@ export default function VenueMap3D({
     <div className={`relative overflow-hidden rounded-2xl bg-[#1c2227] ${className}`}>
       <div
         ref={hostRef}
-        className="h-[430px] w-full touch-pan-y sm:h-[520px] lg:h-[580px]"
+        className="h-[430px] w-full touch-pan-y sm:h-[520px] lg:h-[clamp(360px,calc(100vh-400px),600px)]"
         role="img"
         aria-label="Venue 3D otomatis. Ketuk zona untuk melihat dari sana, geser untuk memutar, gulir atau cubit untuk zoom."
       />

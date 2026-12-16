@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Big_Shoulders } from "next/font/google";
@@ -18,7 +18,8 @@ import {
   Home,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { uploadAvatar, type AuthUser } from "@/utils/api";
+import { fetchOrderHistory, formatRupiah, formatTanggal, uploadAvatar, type AuthUser, type PesananRiwayat } from "@/utils/api";
+import { statusOf } from "@/utils/pesanan";
 import AvatarPicker, { avatarFile, avatarSrc, type AvatarId } from "./AvatarPicker";
 import styles from "./profile.module.css";
 
@@ -44,18 +45,24 @@ const TABS: { id: TabId; label: string; icon: typeof User }[] = [
 const ROLE_LABEL: Record<AuthUser["role"], string> = {
   admin: "Administrator",
   admin_offline: "Admin Offline",
+  petugas_gate: "Petugas Gate",
   pelanggan: "Pelanggan Lok-in",
 };
 
 const ROLE_NOTE: Record<AuthUser["role"], string> = {
   admin: "Kamu punya akses untuk mengelola event dan tiket.",
-  admin_offline: "Kamu bertugas di penjualan tiket offline dan pemindaian tiket.",
+  admin_offline: "Kamu bertugas di penjualan tiket offline.",
+  petugas_gate: "Kamu bertugas memindai tiket di gerbang.",
   pelanggan: "Akun kamu aktif dan siap dipakai untuk memesan tiket.",
 };
 
-// TODO: ganti dengan jumlah tiket asli dari endpoint riwayat pembelian user
-// begitu backend-nya siap.
-const JUMLAH_TIKET = 0;
+const TONE_COLOR: Record<string, string> = {
+  "menunggu-pembayaran": "#b45309",
+  "menunggu-verifikasi": "#b45309",
+  berhasil: "#0f766e",
+  ditolak: "#dc2626",
+  kedaluwarsa: "#6b7280",
+};
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -145,6 +152,25 @@ export default function ProfileContent() {
     }
   }, [isLoading, user, router]);
 
+  // Riwayat pembelian asli (sama dengan halaman Histori), hanya untuk pelanggan.
+  const [orders, setOrders] = useState<PesananRiwayat[] | null>(null);
+  const [ordersError, setOrdersError] = useState(false);
+  const role = user?.role;
+  useEffect(() => {
+    if (role !== "pelanggan") return;
+    let cancelled = false;
+    fetchOrderHistory()
+      .then((d) => !cancelled && setOrders(d))
+      .catch(() => !cancelled && setOrdersError(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [role]);
+  const jumlahTiket = useMemo(
+    () => (orders ?? []).reduce((sum, o) => (statusOf(o).key === "berhasil" ? sum + o.jumlah : sum), 0),
+    [orders],
+  );
+
   if (isLoading || !user) {
     return <ProfileSkeleton />;
   }
@@ -160,7 +186,7 @@ export default function ProfileContent() {
 
   const roleLabel = ROLE_LABEL[user.role] ?? ROLE_LABEL.pelanggan;
   const roleNote = ROLE_NOTE[user.role] ?? ROLE_NOTE.pelanggan;
-  const isStaff = user.role === "admin" || user.role === "admin_offline";
+  const isStaff = user.role === "admin" || user.role === "admin_offline" || user.role === "petugas_gate";
 
   // Avatar langsung tampil (optimistis); unggah ke server jalan di belakang.
   const handlePickAvatar = async (id: AvatarId) => {
@@ -302,7 +328,7 @@ export default function ProfileContent() {
 
                   <section className={`${styles.card} ${styles.in} p-5`} style={n(2)}>
                     <p className={styles.statLabel}>Tiket dibeli</p>
-                    <p className={`${styles.display} ${styles.statValue} ${styles.statBig}`}>{JUMLAH_TIKET}</p>
+                    <p className={`${styles.display} ${styles.statValue} ${styles.statBig}`}>{orders === null ? "—" : jumlahTiket}</p>
                     <button type="button" onClick={() => setActiveTab("riwayat")} className={styles.link}>
                       Lihat riwayat
                       <ArrowRight size={14} aria-hidden="true" />
@@ -334,18 +360,51 @@ export default function ProfileContent() {
 
             {activeTab === "riwayat" && (
               <Card i={0} title="Riwayat pembelian" icon={<Ticket size={16} />}>
-                {/* TODO: map dari data order user setelah endpoint backend siap */}
-                <div className={styles.empty}>
-                  <span className={styles.emptyIcon} aria-hidden="true">
-                    <Ticket size={22} />
-                  </span>
-                  <p className={`${styles.display} ${styles.emptyTitle}`}>Belum ada tiket yang dibeli</p>
-                  <p className={styles.emptyText}>Tiket yang kamu beli akan muncul di sini</p>
-                  <Link href="/" className={`${styles.go} ${styles.emptyBtn}`}>
-                    Jelajahi Event
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </Link>
-                </div>
+                {orders === null && !ordersError ? (
+                  <p className={styles.tileNote}>Memuat riwayat…</p>
+                ) : ordersError ? (
+                  <p className={styles.tileNote}>Riwayat gagal dimuat. Coba buka lagi nanti atau lewat menu Histori.</p>
+                ) : orders && orders.length > 0 ? (
+                  <div>
+                    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.6rem" }}>
+                      {orders.slice(0, 5).map((o) => {
+                        const st = statusOf(o);
+                        const tgl = o.createdAt ?? o.created_at;
+                        return (
+                          <li key={o.id} className={styles.tile} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem 1rem" }}>
+                            <div className="min-w-0">
+                              <p className={styles.infoValue}>{o.event?.nama_event ?? "Event tidak tersedia"}</p>
+                              <p className={styles.infoLabel} style={{ marginTop: "0.2rem" }}>
+                                {o.kategori_tiket?.nama_kelas ?? "Tiket"} × {o.jumlah}
+                                {tgl ? ` · ${formatTanggal(tgl)}` : ""}
+                              </p>
+                            </div>
+                            <div style={{ textAlign: "right" }}>
+                              <p className={styles.infoValue}>{formatRupiah(o.total_harga)}</p>
+                              <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", fontWeight: 800, color: TONE_COLOR[st.key] }}>{st.label}</p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <Link href="/pembelian" className={styles.link} style={{ marginTop: "1rem" }}>
+                      Lihat semua histori{orders.length > 5 ? ` (${orders.length})` : ""}
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  </div>
+                ) : (
+                  <div className={styles.empty}>
+                    <span className={styles.emptyIcon} aria-hidden="true">
+                      <Ticket size={22} />
+                    </span>
+                    <p className={`${styles.display} ${styles.emptyTitle}`}>Belum ada tiket yang dibeli</p>
+                    <p className={styles.emptyText}>Tiket yang kamu beli akan muncul di sini</p>
+                    <Link href="/" className={`${styles.go} ${styles.emptyBtn}`}>
+                      Jelajahi Event
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </Link>
+                  </div>
+                )}
               </Card>
             )}
 

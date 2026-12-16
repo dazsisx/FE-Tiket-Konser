@@ -163,7 +163,7 @@ export default function OfflineSell() {
         </div>
       ) : result ? (
         <div className="mx-auto max-w-2xl">
-          <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 print:hidden"><Check size={16} /> {result.diulang ? "Transaksi ini sudah tercatat sebelumnya, tidak dibuat ganda." : result.metode_bayar === "midtrans" ? "Pembayaran Midtrans diterima. Tiket sudah terbit." : "Transaksi berhasil dicatat dan stok sudah diperbarui."}</div>
+          <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 print:hidden"><Check size={16} /> {result.diulang ? "Transaksi ini sudah tercatat sebelumnya, tidak dibuat ganda." : result.metode_bayar === "midtrans" ? "Pembayaran non-tunai diterima. Tiket sudah terbit." : "Transaksi berhasil dicatat dan stok sudah diperbarui."}</div>
           <Receipt order={result} />
           <button type="button" onClick={() => resetForm()} className="mt-5 flex h-[46px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-sm font-bold text-white shadow-[0_10px_28px_rgba(15,118,110,0.28)] hover:bg-[#0D9488] print:hidden">Transaksi baru</button>
         </div>
@@ -232,7 +232,7 @@ export default function OfflineSell() {
                 {([
                   { value: "tunai", title: "Tunai", desc: "Uang diterima kasir di loket.", icon: Banknote },
                   // BARU: deskripsi menyesuaikan bila pilihan metode tampil di layar kasir
-                  { value: "midtrans", title: "Midtrans", desc: MIDTRANS_CLIENT_KEY ? "QRIS, e-wallet, virtual account, kartu — metode dipilih di layar kasir." : "QRIS, e-wallet, virtual account, kartu — pembeli membayar lewat HP.", icon: QrCode },
+                  { value: "midtrans", title: "Non-tunai", desc: MIDTRANS_CLIENT_KEY ? "QRIS, e-wallet, virtual account, kartu — metode dipilih di layar kasir." : "QRIS, e-wallet, virtual account, kartu — pembeli membayar lewat HP.", icon: QrCode },
                 ] as const).map((option) => {
                   const selected = metode === option.value;
                   const Icon = option.icon;
@@ -272,7 +272,7 @@ export default function OfflineSell() {
                 <dt className="text-[#6B7280]">Harga</dt><dd className="text-right font-semibold">{formatRupiah(category.harga)}</dd>
                 <dt className="text-[#6B7280]">Jumlah</dt><dd className="text-right font-semibold">{jumlah} tiket</dd>
                 <dt className="text-[#6B7280]">Pembeli</dt><dd className="text-right font-semibold">{nama.trim() || "-"}</dd>
-                <dt className="text-[#6B7280]">Pembayaran</dt><dd className="text-right font-semibold">{metode === "midtrans" ? "Midtrans" : "Tunai"}</dd>
+                <dt className="text-[#6B7280]">Pembayaran</dt><dd className="text-right font-semibold">{metode === "midtrans" ? "Non-tunai" : "Tunai"}</dd>
               </dl>
             ) : <p className="mt-4 text-sm text-[#9CA3AF]">Belum ada tiket yang dipilih.</p>}
             <div className="mt-5 flex items-center justify-between border-t border-[#EEF0EF] pt-4"><span className="text-sm font-semibold">Total bayar</span><span className="text-2xl font-bold text-[#0F766E]">{formatRupiah(total)}</span></div>
@@ -292,7 +292,7 @@ export default function OfflineSell() {
               <p className="mt-3 rounded-lg bg-[#FFFBEB] px-3 py-2.5 text-xs leading-relaxed text-[#92400E]">Transaksi langsung dicatat <strong>lunas</strong> dan stok berkurang. Pastikan uang tunai sudah diterima dari pembeli.{diterima >= total && diterima > 0 ? ` Kembalian ${formatRupiah(kembalian)}.` : ""}</p>
             ) : (
               // BARU: "QR pembayaran" → "sesi pembayaran" bila client key terisi
-              <p className="mt-3 rounded-lg bg-[#F0F9FF] px-3 py-2.5 text-xs leading-relaxed text-[#0C4A6E]">Akan dibuat <strong>{MIDTRANS_CLIENT_KEY ? "sesi pembayaran Midtrans" : "QR pembayaran Midtrans"}</strong>. Stok ditahan {MIDTRANS_EXPIRY_MENIT} menit dan tiket terbit setelah pembeli membayar.</p>
+              <p className="mt-3 rounded-lg bg-[#F0F9FF] px-3 py-2.5 text-xs leading-relaxed text-[#0C4A6E]">Akan dibuat <strong>{MIDTRANS_CLIENT_KEY ? "sesi pembayaran non-tunai" : "QR pembayaran non-tunai"}</strong>. Stok ditahan {MIDTRANS_EXPIRY_MENIT} menit dan tiket terbit setelah pembeli membayar.</p>
             )}
             <div className="mt-5 flex gap-3">
               <button type="button" disabled={submitting} onClick={() => setConfirmOpen(false)} className="h-[46px] flex-1 rounded-xl border border-[#D8DEDA] text-sm font-bold hover:bg-[#F4F8F6] disabled:opacity-50">Batal</button>

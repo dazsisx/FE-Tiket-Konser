@@ -229,7 +229,7 @@ export type AuthUser = {
   id: number;
   nama: string;
   email: string;
-  role: "admin" | "admin_offline" | "pelanggan";
+  role: "admin" | "admin_offline" | "petugas_gate" | "pelanggan";
   avatar_url?: string | null;
 };
 
@@ -381,7 +381,7 @@ export async function markRefundDone(id: number, referensi: string, catatan?: st
 
 // ===== Admin utama: akun, log aktivitas, laporan semua kanal (/api/admin/*) =====
 
-export type AkunRole = "admin" | "admin_offline" | "pelanggan";
+export type AkunRole = "admin" | "admin_offline" | "petugas_gate" | "pelanggan";
 
 export type AkunAdmin = {
   id: number;
@@ -405,17 +405,17 @@ export type AkunListResponse = {
   page: number;
   limit: number;
   total_halaman: number;
-  ringkasan: { pelanggan: number; petugas_aktif: number; petugas_nonaktif: number; admin: number };
+  ringkasan: { pelanggan: number; petugas_aktif: number; petugas_nonaktif: number; gate_aktif?: number; gate_nonaktif?: number; admin: number };
   data: AkunAdmin[];
 };
 
-export type AkunFilter = { role?: "petugas" | "pelanggan" | "admin"; status?: "aktif" | "nonaktif"; q?: string; page?: number; limit?: number };
+export type AkunFilter = { role?: "petugas" | "gate" | "pelanggan" | "admin"; status?: "aktif" | "nonaktif"; q?: string; page?: number; limit?: number };
 
 export async function fetchAkun(filter: AkunFilter = {}): Promise<AkunListResponse> {
   return apiFetch<AkunListResponse>(`/admin/akun${toQuery({ ...filter })}`);
 }
 
-export type AkunPetugasInput = { nama: string; email: string; no_telepon?: string; password?: string };
+export type AkunPetugasInput = { nama: string; email: string; no_telepon?: string; password?: string; role?: "admin_offline" | "petugas_gate" };
 
 /** `password_sementara` hanya ada bila password dibuatkan sistem; tampilkan sekali. */
 export async function createPetugasAccount(input: AkunPetugasInput): Promise<{ data: AkunAdmin; password_sementara?: string }> {
@@ -1095,7 +1095,7 @@ export async function uploadPaymentProof(id: number, file: File): Promise<Pesana
   return res.data;
 }
 
-// ===== Validasi tiket (pemindai, role admin / admin_offline) =====
+// ===== Validasi tiket (pemindai, role admin / petugas_gate) =====
 
 export type HasilValidasiTiket = {
   success: boolean;

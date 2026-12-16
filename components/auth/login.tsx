@@ -44,14 +44,20 @@ export default function LoginPage({ adminOnly = false }: { adminOnly?: boolean }
       setLoading(true);
       const data = await loginUser({ email, password });
       // Portal staf: Admin Online dan Admin Offline masuk lewat halaman yang sama.
-      if (adminOnly && data.role !== "admin" && data.role !== "admin_offline") {
+      if (adminOnly && data.role !== "admin" && data.role !== "admin_offline" && data.role !== "petugas_gate") {
         throw new Error("Akun ini bukan akun admin.");
       }
       // Sesi selalu disimpan per-tab agar beberapa role dapat diuji bersamaan.
       // Checkbox dipertahankan sebagai preferensi UI agar alur login lama tidak rusak.
       login(data, rememberMe);
       router.push(
-        data.role === "admin" ? "/admin" : data.role === "admin_offline" ? "/admin/offline" : "/"
+        data.role === "admin"
+          ? "/admin"
+          : data.role === "admin_offline"
+            ? "/admin/offline"
+            : data.role === "petugas_gate"
+              ? "/admin/gate"
+              : "/"
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Email atau password salah.");

@@ -2,12 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { FileText, LayoutDashboard, LogOut, Menu, Receipt, ScanLine, Ticket, Wallet, X } from "lucide-react";
+import { FileText, LayoutDashboard, LogOut, Menu, Receipt, Ticket, Wallet, X } from "lucide-react";
 import { OFFLINE_BASE } from "./config";
 import LokinLogo from "@/components/ui/LokinLogo";
-import NotifikasiBell from "@/components/ui/NotifikasiBell";
 
-type OfflineSection = "dashboard" | "shift" | "jual" | "riwayat" | "laporan" | "scan";
+type OfflineSection = "dashboard" | "shift" | "jual" | "riwayat" | "laporan";
 
 const navigation = [
   { label: "Ringkasan", href: OFFLINE_BASE, icon: LayoutDashboard, section: "dashboard" as const },
@@ -15,7 +14,6 @@ const navigation = [
   { label: "Jual Tiket", href: `${OFFLINE_BASE}/jual`, icon: Ticket, section: "jual" as const },
   { label: "Riwayat Transaksi", href: `${OFFLINE_BASE}/riwayat`, icon: Receipt, section: "riwayat" as const },
   { label: "Laporan Penjualan", href: `${OFFLINE_BASE}/laporan`, icon: FileText, section: "laporan" as const },
-  { label: "Pindai Tiket", href: `${OFFLINE_BASE}/scan`, icon: ScanLine, section: "scan" as const },
 ];
 
 /** Layout Admin Offline: sama dengan AdminShell (Admin Online), menu disesuaikan untuk penjualan di lokasi. */
@@ -142,7 +140,6 @@ export default function OfflineShell({
 
           <div className="ml-auto flex items-center gap-4">
             {/* Notifikasi Bell */}
-            <NotifikasiBell />
 
             {/* User Profile */}
             <div className="flex items-center gap-3">

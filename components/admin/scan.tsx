@@ -18,7 +18,8 @@ export default function AdminScanPage() {
       router.replace("/admin/login");
       return;
     }
-    if (user.role === "admin_offline") router.replace(`${OFFLINE_BASE}/scan`);
+    if (user.role === "admin_offline") router.replace(OFFLINE_BASE);
+    else if (user.role === "petugas_gate") router.replace("/admin/gate");
     else if (user.role !== "admin") router.replace("/");
   }, [isLoading, router, user]);
 

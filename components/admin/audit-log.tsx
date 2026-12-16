@@ -23,10 +23,10 @@ const actionMeta: Record<string, { label: string; tone: "money" | "access" | "no
   "pesanan.verifikasi_tolak": { label: "Tolak pembayaran", tone: "money" },
   "pesanan.refund": { label: "Refund", tone: "money" },
   "pesanan.refund_ulang": { label: "Coba ulang refund", tone: "money" },
-  "pesanan.refund_gateway": { label: "Hasil refund Midtrans", tone: "money" },
+  "pesanan.refund_gateway": { label: "Hasil refund payment gateway", tone: "money" },
   "pesanan.refund_selesai": { label: "Refund selesai (manual)", tone: "money" },
-  "pesanan.refund_dashboard": { label: "Refund dari dashboard Midtrans", tone: "money" },
-  "pesanan.refund_sebagian": { label: "Refund sebagian (Midtrans)", tone: "money" },
+  "pesanan.refund_dashboard": { label: "Refund dari dashboard payment gateway", tone: "money" },
+  "pesanan.refund_sebagian": { label: "Refund sebagian (payment gateway)", tone: "money" },
   "pesanan.refund_konflik": { label: "Refund bentrok dengan tiket terpakai", tone: "money" },
   "pesanan.batal_offline": { label: "Batalkan transaksi loket", tone: "money" },
   "shift.tutup": { label: "Tutup shift", tone: "money" },
@@ -59,7 +59,7 @@ const toneClass = { money: "bg-amber-50 text-amber-800", access: "bg-sky-50 text
 const filterInput = "h-10 rounded-lg border border-[#D8DEDA] bg-white px-3 text-sm outline-none focus:border-[#0F766E]";
 const smallBtn = "rounded-md border border-[#D8DEDA] px-2.5 py-2 text-xs font-bold hover:bg-[#F4F8F6] disabled:opacity-50";
 
-const roleLabel: Record<string, string> = { admin: "Admin", admin_offline: "Petugas loket", pelanggan: "Pelanggan" };
+const roleLabel: Record<string, string> = { admin: "Admin", admin_offline: "Petugas loket", petugas_gate: "Petugas gate", pelanggan: "Pelanggan" };
 
 function valueText(value: unknown): string {
   if (value === null || value === undefined) return "—";

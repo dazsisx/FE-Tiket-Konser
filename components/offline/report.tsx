@@ -127,8 +127,8 @@ export function OfflineReportView({ admin = false }: { admin?: boolean }) {
 
   const perMetode: Row[] = (report?.per_metode ?? []).map((row) => ({
     key: row.metode,
-    label: row.metode === "tunai" ? "Tunai" : "Midtrans",
-    sub: row.metode === "tunai" ? "Setor ke kas" : "Masuk lewat Midtrans",
+    label: row.metode === "tunai" ? "Tunai" : "Non-tunai",
+    sub: row.metode === "tunai" ? "Setor ke kas" : "Masuk lewat non-tunai",
     ...row,
   }));
   const perKategori: Row[] = (report?.per_kategori ?? []).map((row) => ({

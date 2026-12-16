@@ -99,6 +99,60 @@ export default function TicketSelection() {
     router.push(`/pembelian/checkout/${slug}?${params.toString()}`);
   };
 
+  const tierList = (extra: string) => (
+        <ul className={`${styles.tiers} ${extra}`}>
+          {sortedTiers.map((t) => {
+            const sisa = sisaOf(t);
+            const habis = sisa === 0;
+            const persen = t.kuota > 0 ? Math.min(100, (sisa / t.kuota) * 100) : 0;
+            const tipis = !habis && persen <= 15;
+            const isSel = selected?.id === t.id;
+            return (
+              <li key={t.id} className={tipis ? styles.low : ""} data-selected={isSel} data-out={habis}>
+                <button
+                  type="button"
+                  className={styles.tierBtn}
+                  onClick={() => add(t)}
+                  disabled={habis || !saleOpen}
+                  aria-pressed={isSel}
+                >
+                  <span className={styles.tierName}>{t.nama_kelas}</span>
+                  <span className={`${styles.display} ${styles.tierPrice}`}>{habis ? "Habis" : formatRupiah(t.harga)}</span>
+                  <span className={styles.tierBar}>
+                    <span className={styles.tierTrack} aria-hidden="true">
+                      <span className={styles.tierFill} style={{ width: `${persen}%` }} />
+                    </span>
+                    <span className={styles.tierLeft}>
+                      {habis ? "Habis terjual" : tipis ? `Tinggal ${sisa}` : `${sisa.toLocaleString("id-ID")} tersisa`}
+                    </span>
+                  </span>
+                </button>
+                {isSel && selected && (
+                  <div className={styles.stepper}>
+                    <span>Jumlah tiket</span>
+                    <div className={styles.qty}>
+                      <button type="button" className={styles.qtyBtn} onClick={() => remove(t)} aria-label={`Kurangi ${t.nama_kelas}`}>
+                        <Minus size={15} />
+                      </button>
+                      <span className={`${styles.display} ${styles.qtyNum}`} aria-live="polite">{selected.qty}</span>
+                      <button
+                        type="button"
+                        className={`${styles.qtyBtn} ${styles.qtyPlus}`}
+                        onClick={() => add(t)}
+                        disabled={selected.qty >= maxQty}
+                        aria-label={`Tambah ${t.nama_kelas}`}
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+  );
+
   const posterUrl = event ? getImageUrl(event.poster) : null;
   const kategori = event ? KATEGORI_BY_SLUG[kategoriOf(event)] : null;
   const jam = event ? formatJamWib(event.tanggal) : "";
@@ -109,14 +163,14 @@ export default function TicketSelection() {
 
       <div className={styles.content}>
         {/* ===== hero ringkas ===== */}
-        <header className={`${styles.hero} pt-6 pb-9 sm:pt-8 sm:pb-12`}>
+        <header className={`${styles.hero} pt-6 pb-9 sm:pt-8 sm:pb-12 lg:pt-4 lg:pb-4`}>
           {posterUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={posterUrl} alt="" aria-hidden="true" className={styles.backdrop} />
           )}
           <div className={styles.heroShade} aria-hidden="true" />
 
-          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:max-w-7xl lg:px-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <BackButton fallbackHref={`/events/${slug}`} className={styles.back} />
               <ol className={styles.steps} aria-label="Langkah pembelian">
@@ -132,9 +186,11 @@ export default function TicketSelection() {
                 <div className="h-12 w-2/3 animate-pulse rounded bg-white/15" />
               </div>
             ) : event ? (
-              <div className="mt-8">
-                <span className={`${styles.kicker} ${styles.in}`} style={n(0)}>{kategori?.label ?? "Acara"}</span>
-                <h1 className={`${styles.display} ${styles.title} ${styles.in}`} style={n(1)}>{event.nama_event}</h1>
+              <div className="mt-8 lg:mt-3 lg:flex lg:items-end lg:justify-between lg:gap-8">
+                <div className="min-w-0">
+                  <span className={`${styles.kicker} ${styles.in}`} style={n(0)}>{kategori?.label ?? "Acara"}</span>
+                  <h1 className={`${styles.display} ${styles.title} ${styles.in}`} style={n(1)}>{event.nama_event}</h1>
+                </div>
                 <ul className={`${styles.meta} ${styles.in}`} style={n(2)}>
                   <li className={styles.metaRow}><CalendarDays size={16} aria-hidden="true" />{formatHariTanggal(event.tanggal)}{jam ? ` · ${jam}` : ""}</li>
                   <li className={styles.metaRow}><MapPin size={16} aria-hidden="true" />{event.lokasi}</li>
@@ -144,8 +200,8 @@ export default function TicketSelection() {
           </div>
         </header>
 
-        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px] lg:gap-10">
+        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:max-w-7xl lg:px-8 lg:pt-5">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_400px] lg:gap-6">
             {/* ===== kiri: denah + daftar kelas ===== */}
             <div className="min-w-0">
               {loading ? (
@@ -163,7 +219,7 @@ export default function TicketSelection() {
                     </div>
                   )}
 
-                  <div className="mt-0 flex flex-wrap items-end justify-between gap-3">
+                  <div className={`${styles.secRow} mt-0 flex flex-wrap items-end justify-between gap-3`}>
                     <div>
                       <h2 className={`${styles.display} ${styles.secTitle}`}>Pilih zona</h2>
                       <span className={styles.secBar} aria-hidden="true" />
@@ -194,58 +250,10 @@ export default function TicketSelection() {
                         <VenueExplorer tiers={tiers} selected={selected} saleOpen={saleOpen} title={event.nama_event} onSelect={add} />
                       </div>
 
-                      <h3 className={`${styles.display} ${styles.secTitle} mt-10`} style={{ fontSize: "1.6rem" }}>Daftar kelas</h3>
-                      <ul className={styles.tiers}>
-                        {sortedTiers.map((t) => {
-                          const sisa = sisaOf(t);
-                          const habis = sisa === 0;
-                          const persen = t.kuota > 0 ? Math.min(100, (sisa / t.kuota) * 100) : 0;
-                          const tipis = !habis && persen <= 15;
-                          const isSel = selected?.id === t.id;
-                          return (
-                            <li key={t.id} className={tipis ? styles.low : ""} data-selected={isSel} data-out={habis}>
-                              <button
-                                type="button"
-                                className={styles.tierBtn}
-                                onClick={() => add(t)}
-                                disabled={habis || !saleOpen}
-                                aria-pressed={isSel}
-                              >
-                                <span className={styles.tierName}>{t.nama_kelas}</span>
-                                <span className={`${styles.display} ${styles.tierPrice}`}>{habis ? "Habis" : formatRupiah(t.harga)}</span>
-                                <span className={styles.tierBar}>
-                                  <span className={styles.tierTrack} aria-hidden="true">
-                                    <span className={styles.tierFill} style={{ width: `${persen}%` }} />
-                                  </span>
-                                  <span className={styles.tierLeft}>
-                                    {habis ? "Habis terjual" : tipis ? `Tinggal ${sisa}` : `${sisa.toLocaleString("id-ID")} tersisa`}
-                                  </span>
-                                </span>
-                              </button>
-                              {isSel && selected && (
-                                <div className={styles.stepper}>
-                                  <span>Jumlah tiket</span>
-                                  <div className={styles.qty}>
-                                    <button type="button" className={styles.qtyBtn} onClick={() => remove(t)} aria-label={`Kurangi ${t.nama_kelas}`}>
-                                      <Minus size={15} />
-                                    </button>
-                                    <span className={`${styles.display} ${styles.qtyNum}`} aria-live="polite">{selected.qty}</span>
-                                    <button
-                                      type="button"
-                                      className={`${styles.qtyBtn} ${styles.qtyPlus}`}
-                                      onClick={() => add(t)}
-                                      disabled={selected.qty >= maxQty}
-                                      aria-label={`Tambah ${t.nama_kelas}`}
-                                    >
-                                      <Plus size={15} />
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
+                      <div className="lg:hidden">
+                        <h3 className={`${styles.display} ${styles.secTitle} mt-10`} style={{ fontSize: "1.6rem" }}>Daftar kelas</h3>
+                        {tierList("")}
+                      </div>
                     </>
                   )}
                 </>
@@ -253,7 +261,7 @@ export default function TicketSelection() {
             </div>
 
             {/* ===== kanan: ringkasan pesanan (desktop) ===== */}
-            <aside className="hidden lg:sticky lg:top-8 lg:block lg:h-fit" aria-label="Detail pemesanan">
+            <aside className="hidden lg:sticky lg:top-4 lg:block lg:h-fit" aria-label="Detail pemesanan">
               <div className={styles.summary}>
                 <div className={styles.sumTop}>
                   <p className={styles.sumLabel}>Detail pemesanan</p>
@@ -261,18 +269,13 @@ export default function TicketSelection() {
                 </div>
                 <div className={styles.perf} aria-hidden="true" />
                 <div className={styles.sumBottom}>
-                  {selectedTier && selected && totalTickets > 0 ? (
-                    <div className={styles.line}>
-                      <div className="min-w-0">
-                        <p className={styles.lineName}>{selectedTier.nama_kelas}</p>
-                        <p className={styles.lineSub}>
-                          {selected.qty} × {formatRupiah(selectedTier.harga)} · sisa {sisaOf(selectedTier)}
-                        </p>
-                      </div>
-                      <span className={`${styles.display} ${styles.lineAmt}`}>{formatRupiah(totalPrice)}</span>
-                    </div>
+                  {tiers.length > 0 ? (
+                    <>
+                      <p className={styles.sumLabel}>Pilih kelas</p>
+                      {tierList(styles.asideList)}
+                    </>
                   ) : (
-                    <p className={styles.empty}>Belum ada tiket dipilih. Klik zona di denah atau pilih dari daftar kelas.</p>
+                    <p className={styles.empty}>Belum ada kategori tiket untuk event ini.</p>
                   )}
 
                   <div className={styles.total}>

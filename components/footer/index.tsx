@@ -157,9 +157,9 @@ export default function Footer() {
 
             <ul className={styles.contact}>
               <li>
-                <a href="mailto:support@drstar.id" className={styles.contactRow}>
+                <a href="mailto:support@lokin.id" className={styles.contactRow}>
                   <span className={styles.contactIcon}><Mail size={15} aria-hidden="true" /></span>
-                  <span className={styles.contactText}>support@drstar.id</span>
+                  <span className={styles.contactText}>support@lokin.id</span>
                 </a>
               </li>
               <li>
@@ -207,7 +207,7 @@ export default function Footer() {
               Pilihan Pembayaran
             </h3>
             <p className={styles.payNote}>
-              <ShieldCheck size={15} aria-hidden="true" /> Transaksi diproses aman oleh Midtrans.
+              <ShieldCheck size={15} aria-hidden="true" /> Transaksi diproses aman lewat pembayaran online.
             </p>
           </div>
           <ul className={styles.payGrid}>

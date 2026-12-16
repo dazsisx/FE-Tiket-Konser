@@ -511,7 +511,7 @@ function SuksesContent() {
 
             {/* ===== kanan: panel pembayaran + kode booking + aksi sesuai status ===== */}
             <aside className="order-1 min-w-0 space-y-5 lg:order-2" aria-label="Pembayaran dan kode booking">
-              {/* Panel metode pembayaran Midtrans (hanya saat belum bayar) */}
+              {/* Panel metode pembayaran Non-tunai (hanya saat belum bayar) */}
               {stage === "bayar" && snapUrl && (
                 <section className={`${styles.card} ${styles.in}`} style={n(0)} aria-label="Pembayaran">
                   <header className={styles.cardHead}>
@@ -547,7 +547,7 @@ function SuksesContent() {
                 </div>
                 <div className={styles.perf} aria-hidden="true" />
                 <div className={styles.sumBottom}>
-                  {/* --- Belum bayar: bayar lewat panel Midtrans (atau tautan bila panel tidak tersedia) --- */}
+                  {/* --- Belum bayar: bayar lewat panel pembayaran (atau tautan bila panel tidak tersedia) --- */}
                   {stage === "bayar" && order.payment_url && (
                     <>
                       <p className={styles.note}>
@@ -562,7 +562,7 @@ function SuksesContent() {
                           ) : (
                             <>
                               Selesaikan pembayaran sebesar <strong>{formatRupiah(order.total_harga)}</strong> melalui
-                              halaman pembayaran Midtrans. Tiket akan aktif otomatis setelah pembayaran terkonfirmasi.
+                              halaman pembayaran non-tunai. Tiket akan aktif otomatis setelah pembayaran terkonfirmasi.
                             </>
                           )}
                         </span>
@@ -690,7 +690,7 @@ function SuksesContent() {
                 <Mail size={16} aria-hidden="true" />
                 <span>
                   <small>Email</small>
-                  support@drstar.id
+                  support@lokin.id
                 </span>
               </span>
               <span className={styles.helpItem}>

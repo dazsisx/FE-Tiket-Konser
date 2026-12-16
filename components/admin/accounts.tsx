@@ -18,10 +18,10 @@ import {
   type AkunListResponse,
 } from "@/utils/api";
 
-type Tab = "petugas" | "pelanggan" | "admin";
+type Tab = "petugas" | "gate" | "pelanggan" | "admin";
 type StatusFilter = "" | "aktif" | "nonaktif";
 type Dialog =
-  | { kind: "create" }
+  | { kind: "create"; role: "admin_offline" | "petugas_gate" }
   | { kind: "edit"; akun: AkunAdmin }
   | { kind: "nonaktif"; akun: AkunAdmin }
   | { kind: "reset"; akun: AkunAdmin };
@@ -29,6 +29,7 @@ type Secret = { title: string; nama: string; email: string; password: string };
 
 const tabs: Array<{ key: Tab; label: string }> = [
   { key: "petugas", label: "Petugas loket" },
+  { key: "gate", label: "Petugas gate" },
   { key: "pelanggan", label: "Pelanggan" },
   { key: "admin", label: "Admin" },
 ];
@@ -111,7 +112,7 @@ export default function AdminAccounts() {
 
   const summary = result?.ringkasan;
   const rows = result?.data ?? [];
-  const canManage = tab === "petugas";
+  const canManage = tab === "petugas" || tab === "gate";
 
   return (
     <AdminShell active="accounts" userName={user.nama} onLogout={logout}>
@@ -121,7 +122,9 @@ export default function AdminAccounts() {
           <h2 className="mt-1 text-3xl font-bold tracking-tight">Akun & Petugas</h2>
           <p className="mt-2 text-sm text-[#6B7280]">Buat dan kelola akun petugas loket, lihat daftar pelanggan. Setiap perubahan tercatat di Log Aktivitas.</p>
         </div>
-        <button type="button" onClick={() => { setTab("petugas"); setDialog({ kind: "create" }); }} className="flex w-fit items-center gap-2 rounded-lg bg-[#0F766E] px-3.5 py-2.5 text-sm font-bold text-white hover:bg-[#0D625B]"><Plus size={16} /> Tambah petugas</button>
+        <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => { setTab("petugas"); setDialog({ kind: "create", role: "admin_offline" }); }} className="flex w-fit items-center gap-2 rounded-lg bg-[#0F766E] px-3.5 py-2.5 text-sm font-bold text-white hover:bg-[#0D625B]"><Plus size={16} /> Tambah petugas loket</button>
+        <button type="button" onClick={() => { setTab("gate"); setDialog({ kind: "create", role: "petugas_gate" }); }} className="flex w-fit items-center gap-2 rounded-lg border border-[#0F766E] bg-white px-3.5 py-2.5 text-sm font-bold text-[#0F766E] hover:bg-[#ECFDF5]"><Plus size={16} /> Tambah petugas gate</button></div>
       </div>
 
       {notice && <div role="status" className="mb-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><span>{notice}</span><button type="button" onClick={() => setNotice(null)} className="text-xs font-bold">Tutup</button></div>}
@@ -194,8 +197,8 @@ export default function AdminAccounts() {
 
       {dialog?.kind === "create" && (
         <ActionDialog
-          title="Tambah petugas loket"
-          description="Petugas hanya bisa menjual tiket di loket pada event yang ditugaskan. Kosongkan password agar sistem membuatkan password sementara."
+          title={dialog.role === "petugas_gate" ? "Tambah petugas gate" : "Tambah petugas loket"}
+          description={(dialog.role === "petugas_gate" ? "Petugas gate hanya bisa memindai tiket di gerbang. " : "Petugas hanya bisa menjual tiket di loket pada event yang ditugaskan. ") + "Kosongkan password agar sistem membuatkan password sementara."}
           confirmLabel="Buat akun"
           fields={[
             { name: "nama", label: "Nama lengkap", required: true, maxLength: 100, autoComplete: "off" },
@@ -205,9 +208,9 @@ export default function AdminAccounts() {
           ]}
           onClose={() => setDialog(null)}
           onConfirm={async (v) => {
-            const created = await createPetugasAccount({ nama: v.nama, email: v.email, no_telepon: v.no_telepon || undefined, password: v.password || undefined });
+            const created = await createPetugasAccount({ nama: v.nama, email: v.email, no_telepon: v.no_telepon || undefined, password: v.password || undefined, role: dialog.role });
             setDialog(null);
-            setTab("petugas");
+            setTab(dialog.role === "petugas_gate" ? "gate" : "petugas");
             setNotice(`Akun petugas ${created.data.nama} dibuat.`);
             if (created.password_sementara) setSecret({ title: "Password sementara petugas", nama: created.data.nama, email: created.data.email, password: created.password_sementara });
             refresh();

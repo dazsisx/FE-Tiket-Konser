@@ -214,13 +214,6 @@ export default function AdminDashboard() {
               <ArrowRight size={16} />
             </Link>
             <Link
-              href="/admin/scan"
-              className="flex items-center justify-between rounded-lg bg-white p-3 text-sm font-semibold text-gray-900 transition-all hover:bg-teal-50 hover:text-teal-700"
-            >
-              <span>Scan Tiket</span>
-              <ArrowRight size={16} />
-            </Link>
-            <Link
               href="/admin/laporan"
               className="flex items-center justify-between rounded-lg bg-white p-3 text-sm font-semibold text-gray-900 transition-all hover:bg-teal-50 hover:text-teal-700"
             >

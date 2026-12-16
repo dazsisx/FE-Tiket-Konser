@@ -92,14 +92,14 @@ export default function AdminShifts() {
               <thead><tr className="bg-[#F8FAF9] text-[11px] uppercase tracking-[0.08em] text-[#6B7280]"><th className="px-5 py-3 font-bold">Petugas</th><th className="px-4 py-3 font-bold">Dibuka</th><th className="px-4 py-3 font-bold">Ditutup</th><th className="px-4 py-3 text-right font-bold">Kas awal</th><th className="px-4 py-3 text-right font-bold">Dihitung</th><th className="px-4 py-3 font-bold">Selisih</th><th className="px-5 py-3" /></tr></thead>
               <tbody className="divide-y divide-[#EEF0EF]">
                 {data.data.map((s) => {
-                  const sel = selisihInfo(s.selisih, s.hitung_otomatis);
+                  const sel = selisihInfo(s.selisih);
                   return (
                     <tr key={s.id}>
                       <td className="px-5 py-3 text-sm font-semibold">{s.petugas?.nama ?? `User #${s.user_id}`}</td>
                       <td className="px-4 py-3 text-sm">{formatDateTime(s.dibuka_pada)}</td>
                       <td className="px-4 py-3 text-sm">{s.ditutup_pada ? formatDateTime(s.ditutup_pada) : <span className="font-semibold text-emerald-700">Terbuka</span>}</td>
                       <td className="px-4 py-3 text-right text-sm">{formatRupiah(s.kas_awal)}</td>
-                      <td className="px-4 py-3 text-right text-sm">{s.hitung_otomatis ? "-" : s.kas_tunai_hitung === null ? "-" : formatRupiah(s.kas_tunai_hitung)}</td>
+                      <td className="px-4 py-3 text-right text-sm">{s.kas_tunai_hitung === null ? "-" : formatRupiah(s.kas_tunai_hitung)}</td>
                       <td className={`px-4 py-3 text-sm font-bold ${sel.className}`}>{sel.label}</td>
                       <td className="px-5 py-3 text-right"><button type="button" onClick={() => setDetailId(s.id)} className="text-xs font-bold text-[#0F766E] hover:underline">Detail</button></td>
                     </tr>

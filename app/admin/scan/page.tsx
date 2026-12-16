@@ -1,5 +1,6 @@
-import AdminScanPage from "@/components/admin/scan";
+import { redirect } from "next/navigation";
 
+// Pemindaian tiket dipegang petugas gate (/admin/gate). Admin tidak lagi memindai.
 export default function AdminScanRoute() {
-  return <AdminScanPage />;
+  redirect("/admin");
 }

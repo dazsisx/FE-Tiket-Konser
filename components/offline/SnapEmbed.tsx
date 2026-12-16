@@ -41,7 +41,7 @@ function loadSnapScript(scriptUrl: string): Promise<SnapGlobal> {
       document.body.appendChild(el);
     }
     el.addEventListener("load", () => (w.snap ? resolve(w.snap) : reject(new Error("Snap tidak tersedia."))), { once: true });
-    el.addEventListener("error", () => reject(new Error("Gagal memuat Midtrans Snap.")), { once: true });
+    el.addEventListener("error", () => reject(new Error("Gagal memuat halaman pembayaran.")), { once: true });
   });
 }
 

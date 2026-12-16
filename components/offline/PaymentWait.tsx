@@ -120,7 +120,7 @@ export default function PaymentWait({
           <div className="flex flex-col items-center gap-3 p-6">
             {snapFailed && <div role="status" className="w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{snapFailed}</div>}
             {current.payment_qr ? (
-              <Image src={current.payment_qr} alt="QR pembayaran Midtrans" width={240} height={240} unoptimized className="h-[240px] w-[240px] rounded-xl border border-[#E5E7EB]" />
+              <Image src={current.payment_qr} alt="QR pembayaran non-tunai" width={240} height={240} unoptimized className="h-[240px] w-[240px] rounded-xl border border-[#E5E7EB]" />
             ) : (
               <div className="flex h-[240px] w-[240px] items-center justify-center rounded-xl border border-dashed border-[#E5E7EB] text-xs text-[#9CA3AF]">QR tidak tersedia</div>
             )}

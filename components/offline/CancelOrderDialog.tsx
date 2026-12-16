@@ -53,9 +53,9 @@ export default function CancelOrderDialog({
         </p>
         <p className="mt-3 rounded-lg bg-[#FFFBEB] px-3 py-2.5 text-xs leading-relaxed text-[#92400E]">
           {pending
-            ? "Pembayaran belum diterima. Sesi pembayaran Midtrans ditutup dan stok tiket dikembalikan."
+            ? "Pembayaran belum diterima. Sesi pembayaran non-tunai ditutup dan stok tiket dikembalikan."
             : midtransLunas
-              ? "Pembeli sudah membayar lewat Midtrans. Tiket akan dibatalkan dan stok dikembalikan, tetapi dana HARUS dikembalikan manual lewat dashboard Midtrans."
+              ? "Pembeli sudah membayar non-tunai. Tiket akan dibatalkan dan stok dikembalikan, tetapi dana HARUS dikembalikan manual lewat dashboard payment gateway."
               : "Semua tiket pada transaksi ini dibatalkan (QR tidak bisa dipindai) dan stok dikembalikan. Kembalikan uang tunai kepada pembeli."}{" "}
           Tindakan ini tidak bisa dibatalkan.
         </p>

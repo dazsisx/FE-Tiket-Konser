@@ -123,7 +123,7 @@ export default function OfflineShiftPage() {
       <div className="mb-7">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">KAS LOKET</p>
         <h2 className="mt-1 text-3xl font-bold tracking-tight">Shift Kasir</h2>
-        <p className="mt-2 text-sm text-[#6B7280]">Buka shift dengan kas awal, lalu jual seperti biasa. Saat selesai, tutup shift: rekap tercatat otomatis dan terkirim ke admin. Tunai dan Midtrans dilaporkan terpisah.</p>
+        <p className="mt-2 text-sm text-[#6B7280]">Buka shift dengan kas awal, lalu jual seperti biasa. Saat selesai, tutup shift: rekap tercatat otomatis dan terkirim ke admin. Tunai dan payment gateway dilaporkan terpisah.</p>
       </div>
 
       {notice && <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
@@ -178,12 +178,12 @@ export default function OfflineShiftPage() {
               <thead><tr className="bg-[#F8FAF9] text-[11px] uppercase tracking-[0.08em] text-[#6B7280]"><th className="px-5 py-3 font-bold">Dibuka</th><th className="px-4 py-3 font-bold">Ditutup</th><th className="px-4 py-3 text-right font-bold">Kas dihitung</th><th className="px-4 py-3 font-bold">Selisih</th><th className="px-5 py-3" /></tr></thead>
               <tbody className="divide-y divide-[#EEF0EF]">
                 {history.map((s) => {
-                  const sel = selisihInfo(s.selisih, s.hitung_otomatis);
+                  const sel = selisihInfo(s.selisih);
                   return (
                     <tr key={s.id}>
                       <td className="px-5 py-3 text-sm">{formatDateTime(s.dibuka_pada)}</td>
                       <td className="px-4 py-3 text-sm">{formatDateTime(s.ditutup_pada ?? undefined)}</td>
-                      <td className="px-4 py-3 text-right text-sm">{s.hitung_otomatis ? "-" : s.kas_tunai_hitung === null ? "-" : formatRupiah(s.kas_tunai_hitung)}</td>
+                      <td className="px-4 py-3 text-right text-sm">{s.kas_tunai_hitung === null ? "-" : formatRupiah(s.kas_tunai_hitung)}</td>
                       <td className={`px-4 py-3 text-sm font-bold ${sel.className}`}>{sel.label}</td>
                       <td className="px-5 py-3 text-right"><button type="button" onClick={() => setDetailId(s.id)} className="text-xs font-bold text-[#0F766E] hover:underline">Detail</button></td>
                     </tr>

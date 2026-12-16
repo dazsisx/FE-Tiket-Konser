@@ -61,9 +61,9 @@ function CheckoutSkeleton() {
   return (
     <Shell>
       <div className={styles.content}>
-        <header className={`${styles.hero} pt-6 pb-9 sm:pt-8 sm:pb-12`}>
+        <header className={`${styles.hero} pt-6 pb-9 sm:pt-8 sm:pb-12 lg:pt-4 lg:pb-4`}>
           <div className={styles.heroShade} aria-hidden="true" />
-          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:max-w-7xl lg:px-8">
             <div className="h-9 w-28 animate-pulse rounded-full bg-white/15" aria-hidden="true" />
             <div className="mt-8 space-y-3" aria-hidden="true">
               <div className="h-4 w-24 animate-pulse rounded bg-white/15" />
@@ -251,14 +251,14 @@ function CheckoutContent() {
     <Shell className="pb-28 lg:pb-20">
       <div className={styles.content}>
         {/* ===== hero ringkas ===== */}
-        <header className={`${styles.hero} pt-6 pb-9 sm:pt-8 sm:pb-12`}>
+        <header className={`${styles.hero} pt-6 pb-9 sm:pt-8 sm:pb-12 lg:pt-4 lg:pb-4`}>
           {posterUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={posterUrl} alt="" aria-hidden="true" className={styles.backdrop} />
           )}
           <div className={styles.heroShade} aria-hidden="true" />
 
-          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:max-w-7xl lg:px-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <BackButton fallbackHref={backHref} className={styles.back} />
               <ol className={styles.steps} aria-label="Langkah pembelian">
@@ -279,13 +279,15 @@ function CheckoutContent() {
               </ol>
             </div>
 
-            <div className="mt-8">
-              <span className={`${styles.kicker} ${styles.in}`} style={n(0)}>
-                {eventKategori.label}
-              </span>
-              <h1 className={`${styles.display} ${styles.title} ${styles.in}`} style={n(1)}>
-                {event.nama_event}
-              </h1>
+            <div className="mt-8 lg:mt-3 lg:flex lg:items-end lg:justify-between lg:gap-8">
+              <div className="min-w-0">
+                <span className={`${styles.kicker} ${styles.in}`} style={n(0)}>
+                  {eventKategori.label}
+                </span>
+                <h1 className={`${styles.display} ${styles.title} ${styles.in}`} style={n(1)}>
+                  {event.nama_event}
+                </h1>
+              </div>
               <ul className={`${styles.meta} ${styles.in}`} style={n(2)}>
                 <li className={styles.metaRow}>
                   <CalendarDays size={16} aria-hidden="true" />
@@ -301,17 +303,19 @@ function CheckoutContent() {
           </div>
         </header>
 
-        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px] lg:gap-10">
+        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:max-w-7xl lg:px-8 lg:pt-5">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_400px] lg:gap-6">
             {/* ===== kiri: detail pesanan ===== */}
             <div className="order-2 min-w-0 lg:order-1">
-              <h2 className={`${styles.display} ${styles.secTitle}`}>Detail pesanan</h2>
-              <span className={styles.secBar} aria-hidden="true" />
-              <p className={`${styles.hint} mt-3`}>
-                Periksa kembali pesananmu sebelum lanjut ke pembayaran.
-              </p>
+              <div className={styles.secRow}>
+                <h2 className={`${styles.display} ${styles.secTitle}`}>Detail pesanan</h2>
+                <span className={styles.secBar} aria-hidden="true" />
+                <p className={`${styles.hint} mt-3`}>
+                  Periksa kembali pesananmu sebelum lanjut ke pembayaran.
+                </p>
+              </div>
 
-              <div className="mt-6 space-y-5">
+              <div className="mt-6 space-y-5 lg:mt-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
                 <Card i={0} title="Data pembeli" icon={<User size={16} />}>
                   <div className={styles.buyer}>
                     <span className={`${styles.display} ${styles.avatar}`} aria-hidden="true">
@@ -395,7 +399,7 @@ function CheckoutContent() {
 
             {/* ===== kanan: ringkasan pesanan (di mobile tampil paling atas) ===== */}
             <aside
-              className="order-1 lg:order-2 lg:sticky lg:top-8 lg:h-fit"
+              className="order-1 lg:order-2 lg:sticky lg:top-4 lg:h-fit"
               aria-label="Ringkasan pesanan"
             >
               <div className={styles.summary}>

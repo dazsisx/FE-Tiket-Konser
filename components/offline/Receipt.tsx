@@ -32,7 +32,7 @@ export default function Receipt({ order }: { order: PesananOffline }) {
           <p className="font-bold">Transaksi ini dibatalkan{order.dibatalkan_pada ? ` · ${formatDateTime(order.dibatalkan_pada)}` : ""}</p>
           {order.alasan_batal && <p className="mt-1">Alasan: {order.alasan_batal}</p>}
           <p className="mt-1 text-xs">Tiket tidak berlaku dan tidak bisa dipindai.</p>
-          {order.perlu_refund_manual && <p className="mt-1 text-xs font-bold">Dana pembeli harus dikembalikan manual lewat dashboard Midtrans.</p>}
+          {order.perlu_refund_manual && <p className="mt-1 text-xs font-bold">Dana pembeli harus dikembalikan manual lewat dashboard payment gateway.</p>}
         </div>
       )}
 
@@ -40,11 +40,11 @@ export default function Receipt({ order }: { order: PesananOffline }) {
         {menunggu ? (
           <div className="flex flex-col items-center">
             {order.payment_qr ? (
-              <Image src={order.payment_qr} alt="QR pembayaran Midtrans" width={176} height={176} unoptimized className="h-44 w-44 rounded-xl border border-[#E5E7EB]" />
+              <Image src={order.payment_qr} alt="QR pembayaran non-tunai" width={176} height={176} unoptimized className="h-44 w-44 rounded-xl border border-[#E5E7EB]" />
             ) : (
               <div className="flex h-44 w-44 items-center justify-center rounded-xl border border-dashed border-[#E5E7EB] px-3 text-center text-xs text-[#9CA3AF]">Memuat QR pembayaran…</div>
             )}
-            <p className="mt-2 text-xs font-semibold text-amber-800">Menunggu pembayaran Midtrans</p>
+            <p className="mt-2 text-xs font-semibold text-amber-800">Menunggu pembayaran non-tunai</p>
           </div>
         ) : (
         <div className="flex flex-wrap justify-center gap-4">

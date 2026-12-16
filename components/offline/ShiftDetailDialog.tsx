@@ -27,7 +27,7 @@ export default function ShiftDetailDialog({ shiftId, onClose }: { shiftId: numbe
     return () => { cancelled = true; };
   }, [shiftId]);
 
-  const sel = selisihInfo(shift?.selisih ?? null, shift?.hitung_otomatis ?? false);
+  const sel = selisihInfo(shift?.selisih ?? null);
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1F2937]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="shift-detail-judul">
@@ -44,7 +44,7 @@ export default function ShiftDetailDialog({ shiftId, onClose }: { shiftId: numbe
               <div><dt className="text-xs text-[#6B7280]">Dibuka</dt><dd className="font-semibold">{formatDateTime(shift.dibuka_pada)}</dd></div>
               <div><dt className="text-xs text-[#6B7280]">Ditutup</dt><dd className="font-semibold">{shift.ditutup_pada ? formatDateTime(shift.ditutup_pada) : "Masih terbuka"}</dd></div>
               <div><dt className="text-xs text-[#6B7280]">Kas tunai menurut sistem</dt><dd className="font-semibold">{shift.kas_tunai_sistem === null ? "-" : formatRupiah(shift.kas_tunai_sistem)}</dd></div>
-              <div><dt className="text-xs text-[#6B7280]">Kas tunai dihitung</dt><dd className="font-semibold">{shift.hitung_otomatis ? "Tidak dihitung petugas" : shift.kas_tunai_hitung === null ? "-" : formatRupiah(shift.kas_tunai_hitung)}</dd></div>
+              <div><dt className="text-xs text-[#6B7280]">Kas tunai dihitung</dt><dd className="font-semibold">{shift.kas_tunai_hitung === null ? "-" : formatRupiah(shift.kas_tunai_hitung)}</dd></div>
               <div><dt className="text-xs text-[#6B7280]">Selisih</dt><dd className={`font-bold ${sel.className}`}>{sel.label}</dd></div>
               <div><dt className="text-xs text-[#6B7280]">Catatan</dt><dd className="font-semibold">{shift.catatan || "-"}</dd></div>
             </dl>

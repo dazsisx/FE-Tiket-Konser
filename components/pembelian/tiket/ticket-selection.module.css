@@ -135,3 +135,35 @@
   .skel, .spin svg { animation: none; }
   .tier, .go, .go svg { transition: none; }
 }
+
+/* ===== desktop (lg+): ringkas supaya satu layar cukup, tanpa scroll panjang. Mobile/tablet tidak berubah. ===== */
+@media (min-width: 1024px) {
+  .kicker { font-size: 0.68rem; }
+  .kicker::after { width: 1.75rem; }
+  .title { margin-top: 0.25rem; font-size: 2.1rem; line-height: 1; }
+  .meta { margin: 0; flex-direction: column; align-items: flex-end; gap: 0.2rem; font-size: 0.86rem; }
+  .back { padding: 0.35rem 0.85rem 0.35rem 0.55rem; font-size: 0.82rem; }
+  .step { font-size: 0.8rem; }
+
+  .secRow { align-items: center; gap: 0.5rem 1.25rem; }
+  .secRow > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1rem; }
+  .secTitle { font-size: 1.6rem; }
+  .secBar { display: none; }
+  .secRow .hint { margin-top: 0; font-size: 0.82rem; }
+  .mapCard { margin-top: 0.6rem; padding: 0.5rem; }
+
+  .summary .sumTop { padding: 0.85rem 1.1rem 0.7rem; }
+  .summary .sumEvent { font-size: 1.1rem; }
+  .summary .sumBottom { padding: 0.8rem 1.1rem 1.1rem; }
+  .summary .total { margin-top: 0.7rem; padding-top: 0.6rem; }
+  .summary .totalAmt { font-size: 2rem; }
+  .summary .go { padding: 0.8rem 1.2rem; margin-top: 0.9rem; }
+  .summary .sumLabel { margin-bottom: 0.5rem; }
+
+  .asideList { margin: 0; max-height: max(150px, calc(100vh - 470px)); overflow-y: auto; padding: 2px 4px 2px 2px; scrollbar-width: thin; }
+  .asideList { gap: 0.45rem; }
+  .asideList .tierBtn { padding: 0.55rem 0.8rem; gap: 0.25rem 0.75rem; }
+  .asideList .tierName { font-size: 0.9rem; }
+  .asideList .tierPrice { font-size: 1.15rem; }
+  .asideList .stepper { padding: 0.5rem 0.8rem; }
+}

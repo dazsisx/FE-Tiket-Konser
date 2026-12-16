@@ -13,7 +13,6 @@ import SearchBox from "./SearchBox";
 import { KategoriMenu, LokasiMenu, type Panel } from "./FilterMenus";
 import { useNavEvents } from "./useNavEvents";
 import LokinLogo from "@/components/ui/LokinLogo";
-import NotifikasiBell from "@/components/ui/NotifikasiBell";
 
 // Font judul yang sama dengan landing & halaman kategori
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -223,7 +222,6 @@ export default function Navbar() {
             )}
 
             {/* Notifikasi Bell Icon */}
-            {user && <NotifikasiBell />}
 
             {isLoading ? (
               <div className="h-9 w-9 animate-pulse rounded-full bg-[#E5E7EB]" />
@@ -268,23 +266,6 @@ export default function Navbar() {
                       <p className="truncate text-xs text-[#9CA3AF]">Lihat profil kamu</p>
                     </div>
                   </Link>
-                            <Link
-                    href="/profile"
-                    onClick={() => setPanel(null)}
-                    className="mb-1 flex items-center gap-3 rounded-xl border-b border-[#E5E7EB] px-3 py-3 transition-colors hover:bg-[#ECFDF5]"
-                  >
-                    {/* ...avatar + nama + "Lihat profil kamu" (tidak diubah)... */}
-                  </Link>
-                  {user.role === "admin" && (
-                    <Link
-                      href="/admin"
-                      onClick={() => setPanel(null)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#ECFDF5] hover:text-[#0F766E]"
-                    >
-                      <LayoutDashboard size={16} />
-                      Dashboard Admin
-                    </Link>
-                  )}
 
                   {user.role === "admin" && (
                     <Link

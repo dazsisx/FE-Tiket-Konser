@@ -12,6 +12,8 @@ import { formatJam, formatTanggal, validateTicket, type HasilValidasiTiket } fro
 
 type Mode = "gunakan" | "cek";
 type Phase = "idle" | "scanning" | "validating" | "result";
+
+/** Pemindai gerbang: selalu menandai tiket terpakai begitu valid (tidak ada mode "cek saja"). */
 type Tone = "success" | "warning" | "danger";
 type Outcome =
   | { kind: "hasil"; hasil: HasilValidasiTiket; mode: Mode }
@@ -75,8 +77,8 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export default function TicketScanner({ onLogout }: { onLogout: () => void }) {
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [mode, setMode] = useState<Mode>("gunakan");
+  // Kamera langsung menyala saat halaman dibuka; bila izin ditolak, handleError mengembalikan ke "idle".
+  const [phase, setPhase] = useState<Phase>("scanning");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
@@ -84,16 +86,11 @@ export default function TicketScanner({ onLogout }: { onLogout: () => void }) {
   // runRef: penanda "giliran" agar respons lama diabaikan jika petugas sudah berhenti/lanjut.
   const busyRef = useRef(false);
   const runRef = useRef(0);
-  const modeRef = useRef<Mode>("gunakan");
   const lastQrRef = useRef<string | null>(null);
 
   useEffect(() => {
     configureWasmOnce();
   }, []);
-
-  useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
 
   const submit = useCallback(async (qr: string, useMode: Mode) => {
     const run = ++runRef.current;
@@ -119,7 +116,7 @@ export default function TicketScanner({ onLogout }: { onLogout: () => void }) {
       if (busyRef.current) return;
       const qr = codes.map((c) => c.rawValue?.trim()).find(Boolean);
       if (!qr) return;
-      void submit(qr, modeRef.current);
+      void submit(qr, "gunakan");
     },
     [submit]
   );
@@ -155,52 +152,19 @@ export default function TicketScanner({ onLogout }: { onLogout: () => void }) {
     setPhase("scanning");
   };
 
-  const markUsed = () => {
-    const qr = lastQrRef.current;
-    if (qr) void submit(qr, "gunakan");
-  };
-
   const cameraOn = phase !== "idle";
 
   return (
-    <section className="mx-auto max-w-xl space-y-5">
-      <div>
-        <h2 className="text-2xl font-bold text-[#1F2937]">Pindai Tiket</h2>
-        <p className="mt-1 text-sm text-[#6B7280]">
-          Arahkan kamera ke QR tiket. Status tiket ditentukan oleh server, bukan oleh hasil baca QR.
-        </p>
-      </div>
-
-      <div className="flex rounded-xl border border-[#E5E7EB] bg-white p-1 text-sm font-semibold" role="group" aria-label="Mode pemindaian">
-        {(
-          [
-            { value: "gunakan", label: "Tandai terpakai" },
-            { value: "cek", label: "Cek saja" },
-          ] as const
-        ).map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            disabled={phase === "validating"}
-            aria-pressed={mode === option.value}
-            onClick={() => setMode(option.value)}
-            className={`flex-1 rounded-lg px-3 py-2 transition-colors disabled:opacity-60 ${
-              mode === option.value ? "bg-[#0F766E] text-white" : "text-[#6B7280] hover:bg-[#ECFDF5] hover:text-[#0F766E]"
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-
+    <section className="mx-auto flex max-w-xl flex-col gap-3">
       {cameraError && (
-        <div role="alert" className="flex gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">
+        <div role="alert" className="flex gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-sm text-[#B91C1C]">
           <CameraOff size={20} className="mt-0.5 shrink-0" />
           <p>{cameraError}</p>
         </div>
       )}
 
-      <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-2xl bg-[#1F2937]">
+      {/* Tinggi menyesuaikan layar supaya tidak perlu scroll; hasil pindai tampil sebagai lapisan di atas kamera. */}
+      <div className="relative h-[calc(100dvh-210px)] min-h-[340px] w-full overflow-hidden rounded-2xl bg-[#1F2937] lg:max-h-[620px]">
         {cameraOn ? (
           <Scanner
             onScan={handleScan}
@@ -223,25 +187,22 @@ export default function TicketScanner({ onLogout }: { onLogout: () => void }) {
             <p className="text-sm font-semibold">Memeriksa tiket…</p>
           </div>
         )}
-      </div>
-
-      <div className="flex gap-3">
-        {phase === "idle" ? (
-          <button type="button" onClick={start} className="flex-1 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white hover:bg-[#0B5E58]">
-            Mulai pindai
-          </button>
-        ) : (
-          <button type="button" onClick={stop} className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-sm font-bold text-[#1F2937] hover:bg-[#F3F4F6]">
-            Hentikan pemindaian
-          </button>
-        )}
-      </div>
-
-      <div aria-live="polite">
         {phase === "result" && outcome && (
-          <ResultCard outcome={outcome} onNext={scanNext} onMarkUsed={markUsed} onLogout={onLogout} />
+          <div aria-live="polite" className="absolute inset-0 overflow-y-auto bg-[#1F2937]/80 p-3 backdrop-blur-sm">
+            <ResultCard outcome={outcome} onNext={scanNext} onLogout={onLogout} />
+          </div>
         )}
       </div>
+
+      {phase === "idle" ? (
+        <button type="button" onClick={start} className="rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white hover:bg-[#0B5E58]">
+          Mulai pindai
+        </button>
+      ) : (
+        <button type="button" onClick={stop} className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-bold text-[#1F2937] hover:bg-[#F3F4F6]">
+          Hentikan pemindaian
+        </button>
+      )}
     </section>
   );
 }
@@ -249,12 +210,10 @@ export default function TicketScanner({ onLogout }: { onLogout: () => void }) {
 function ResultCard({
   outcome,
   onNext,
-  onMarkUsed,
   onLogout,
 }: {
   outcome: Outcome;
   onNext: () => void;
-  onMarkUsed: () => void;
   onLogout: () => void;
 }) {
   if (outcome.kind === "error") {
@@ -279,7 +238,7 @@ function ResultCard({
     );
   }
 
-  const { hasil, mode } = outcome;
+  const { hasil } = outcome;
   // Valid hanya jika server menyatakan hasil "valid" DAN success true.
   const isValid = hasil.hasil === "valid" && hasil.success === true;
   // Hasil "valid" yang tidak disertai success:true, atau kode hasil yang tak dikenal, dianggap respons tidak sesuai.
@@ -289,40 +248,26 @@ function ResultCard({
   const data = hasil.data;
 
   return (
-    <div className={`rounded-2xl border p-5 ${box}`}>
+    <div className={`rounded-2xl border p-4 ${box}`}>
       <div className={`flex items-center gap-2 text-xl font-bold ${text}`}>
         <Icon size={26} /> {ui.title}
       </div>
-      <p className="mt-2 text-sm text-[#1F2937]">{hasil.message}</p>
+      <p className="mt-1.5 text-sm text-[#1F2937]">{hasil.message}</p>
 
       {data && (
-        <dl className="mt-4 space-y-2 border-t border-black/10 pt-4">
+        <dl className="mt-3 space-y-1.5 border-t border-black/10 pt-4">
           {data.event && <InfoRow label="Event" value={data.event.nama_event} />}
           {data.kategori && <InfoRow label="Kategori" value={data.kategori} />}
           <InfoRow label="Tiket" value={`${data.nomor_urut} dari ${data.dari}`} />
           {data.kode_booking && <InfoRow label="Kode booking" value={data.kode_booking} />}
           {data.nama_pembeli && <InfoRow label="Pembeli" value={data.nama_pembeli} />}
-          <InfoRow label="Jenis pesanan" value={data.order_type === "offline" ? "Offline" : "Online"} />
-          {data.event && <InfoRow label="Tanggal event" value={formatTanggal(data.event.tanggal)} />}
-          {data.event && <InfoRow label="Lokasi" value={data.event.lokasi} />}
           {data.digunakan_pada && (
             <InfoRow label="Digunakan pada" value={`${formatTanggal(data.digunakan_pada)} • ${formatJam(data.digunakan_pada)}`} />
           )}
         </dl>
       )}
 
-      {isValid && mode === "cek" && (
-        <p className="mt-4 rounded-lg bg-white/70 p-3 text-xs text-[#065F46]">
-          Mode “Cek saja”: tiket ini belum ditandai terpakai.
-        </p>
-      )}
-
-      <div className="mt-4 flex gap-3">
-        {isValid && mode === "cek" && (
-          <button type="button" onClick={onMarkUsed} className="flex-1 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white">
-            Tandai terpakai
-          </button>
-        )}
+      <div className="mt-3 flex gap-3">
         <button type="button" onClick={onNext} className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-sm font-bold text-[#1F2937]">
           Pindai tiket berikutnya
         </button>

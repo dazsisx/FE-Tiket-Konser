@@ -16,13 +16,13 @@ export default function ShiftRincian({ rincian }: { rincian: Rincian }) {
         </dl>
       </div>
       <div className="rounded-xl border border-[#E5E7EB] p-4">
-        <p className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]"><QrCode size={15} /> Midtrans (tidak masuk laci)</p>
+        <p className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]"><QrCode size={15} /> Non-tunai (tidak masuk laci)</p>
         <dl className="mt-3 space-y-1.5 text-sm">
           <div className="flex justify-between gap-3"><dt className="text-[#6B7280]">Transaksi lunas</dt><dd className="font-semibold">{midtrans.transaksi} · {midtrans.tiket} tiket</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[#6B7280]">Pendapatan</dt><dd className="font-semibold">{formatRupiah(midtrans.pendapatan)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[#6B7280]">Menunggu pembayaran</dt><dd className="font-semibold text-amber-700">{midtrans.menunggu}</dd></div>
         </dl>
-        <p className="mt-3 text-xs text-[#9CA3AF]">Dicocokkan dengan saldo Midtrans, bukan dengan uang di laci.</p>
+        <p className="mt-3 text-xs text-[#9CA3AF]">Dicocokkan dengan saldo non-tunai, bukan dengan uang di laci.</p>
       </div>
     </div>
   );

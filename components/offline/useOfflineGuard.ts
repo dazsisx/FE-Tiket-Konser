@@ -19,6 +19,7 @@ export function useOfflineGuard() {
       return;
     }
     if (user.role === "admin") router.replace("/admin");
+    else if (user.role === "petugas_gate") router.replace("/admin/gate");
     else if (user.role !== "admin_offline") router.replace("/");
   }, [isLoading, router, user]);
 
