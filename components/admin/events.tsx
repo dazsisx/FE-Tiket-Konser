@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Check, ChevronDown, CirclePlus, Edit3, ImagePlus, MapPin, Plus, Search, Ticket, Trash2, X } from "lucide-react";
+import ArtistLineupInput, { type LineupItem } from "@/components/admin/ArtistLineupInput";
 import AdminShell from "@/components/admin/AdminShell";
 import EventPetugasPanel from "@/components/admin/EventPetugasPanel";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,10 +28,10 @@ import { LAYOUT_OPTIONS } from "@/utils/venueLayouts";
 import { AREA_OPTIONS, areaLabel } from "@/components/ui/VenueMap";
 import { kotaOf, kotaOptions } from "@/utils/kota";
 
-type EventDraft = { nama_event: string; deskripsi: string; tanggal: string; lokasi: string; kota: string; artis_ids: number[]; venue_layout: string; kategori_event: string; status: string };
+type EventDraft = { nama_event: string; deskripsi: string; tanggal: string; lokasi: string; kota: string; artis: LineupItem[]; venue_layout: string; kategori_event: string; status: string };
 type TicketDraft = { nama_kelas: string; harga: string; kuota: string; area: string };
 
-const emptyEvent: EventDraft = { nama_event: "", deskripsi: "", tanggal: "", lokasi: "", kota: "", artis_ids: [], venue_layout: "", kategori_event: "", status: "aktif" };
+const emptyEvent: EventDraft = { nama_event: "", deskripsi: "", tanggal: "", lokasi: "", kota: "", artis: [], venue_layout: "", kategori_event: "", status: "aktif" };
 const emptyTicket: TicketDraft = { nama_kelas: "", harga: "", kuota: "", area: "" };
 
 // Pilihan status event (nilai = kolom events.status)
@@ -61,6 +62,25 @@ function toDateTimeInput(value: string) {
 
 function fromDateTimeInput(value: string) {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00+07:00` : value;
+}
+
+type EventWithLineup = EventItem & { artis_lineup?: Array<Artis & { EventArtis?: { urutan?: number | null } }> };
+
+/** Lineup artis sebuah acara sebagai item form, diurutkan: headliner dulu. Event lama (tanpa pivot) jatuh ke artis tunggal. */
+function lineupOf(event: EventItem): LineupItem[] {
+  const lineup = (event as EventWithLineup).artis_lineup;
+  if (lineup?.length) {
+    return [...lineup]
+      .sort((a, b) => (a.EventArtis?.urutan ?? 0) - (b.EventArtis?.urutan ?? 0))
+      .map((a) => ({ id: a.id, nama: a.nama, genre: a.genre ?? undefined }));
+  }
+  return event.artis ? [{ id: event.artis.id, nama: event.artis.nama, genre: event.artis.genre ?? undefined }] : [];
+}
+
+function lineupNames(event: EventItem) {
+  const names = lineupOf(event).map((a) => a.nama);
+  if (names.length === 0) return "Tanpa artis";
+  return names.length <= 2 ? names.join(", ") : `${names[0]} +${names.length - 1} artis`;
 }
 
 export default function AdminEvents() {
@@ -129,7 +149,7 @@ export default function AdminEvents() {
 
   const selectedEvent = events.find((event) => event.id === selectedId) ?? null;
   const filteredEvents = events.filter((event) =>
-    `${event.nama_event} ${event.lokasi} ${event.artis?.nama ?? ""}`.toLowerCase().includes(search.toLowerCase())
+    `${event.nama_event} ${event.lokasi} ${lineupOf(event).map((x) => x.nama).join(" ")}`.toLowerCase().includes(search.toLowerCase())
   );
 
   async function openNewEvent() {
@@ -139,7 +159,7 @@ export default function AdminEvents() {
       const artistData = await fetchArtists();
       setArtists(artistData);
       setEditingEvent(null);
-      setEventDraft({ ...emptyEvent, artis_ids: [] });
+      setEventDraft({ ...emptyEvent, artis: [] });
       setPoster(null);
       setEventDialog(true);
     } catch (err) {
@@ -158,7 +178,7 @@ export default function AdminEvents() {
       lokasi: event.lokasi,
       // event lama yang kolomnya masih kosong: isi dengan tebakan supaya admin tinggal mengecek
       kota: event.kota ?? kotaOf(event) ?? "",
-      artis_ids: (event as any).artis_lineup?.map((a: Artis) => a.id) || (event.artis_id ? [event.artis_id] : []),
+      artis: lineupOf(event),
       venue_layout: event.venue_layout ?? "",
       kategori_event: event.kategori_event ?? "",
       status: event.status,
@@ -174,8 +194,10 @@ export default function AdminEvents() {
     setError(null);
     const body = new FormData();
     Object.entries(eventDraft).forEach(([key, value]) => {
-      if (key === "artis_ids") {
-        body.append("artis_ids", JSON.stringify(value));
+      if (key === "artis") {
+        // id dikirim untuk artis lama; artis tanpa id dibuat/dicocokkan berdasarkan nama oleh backend
+        const lineup = (value as LineupItem[]).map((a) => (a.id ? { id: a.id } : { nama: a.nama, genre: a.genre || undefined }));
+        body.append("artis", JSON.stringify(lineup));
       } else {
         body.append(key, key === "tanggal" ? fromDateTimeInput(value as string) : String(value));
       }
@@ -629,7 +651,7 @@ export default function AdminEvents() {
                       <div className="min-w-0 flex-1">
                         <button type="button" onClick={() => setSelectedId(event.id)} className="block max-w-full truncate text-left font-bold hover:text-[#0F766E]">{event.nama_event}</button>
                         <p className="mt-1 flex items-center gap-1 truncate text-xs text-[#6B7280]"><CalendarDays size={13} />{formatTanggal(event.tanggal)} <span aria-hidden="true">·</span><MapPin size={13} />{event.lokasi}</p>
-                        <p className="mt-1 truncate text-xs text-[#6B7280]">{event.artis?.nama ?? artists.find((artist) => artist.id === event.artis_id)?.nama ?? "Artis"} · {event.kategori_tiket?.length ?? 0} kategori tiket</p>
+                        <p className="mt-1 truncate text-xs text-[#6B7280]">{lineupNames(event)} · {event.kategori_tiket?.length ?? 0} kategori tiket</p>
                       </div>
                       <span className={`h-fit shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.className}`}>{meta.label}</span>
                     </div>
@@ -788,49 +810,12 @@ export default function AdminEvents() {
             <label className="text-sm font-semibold">Tanggal dan waktu (WIB)<input required type="datetime-local" value={eventDraft.tanggal} onChange={(event) => setEventDraft({ ...eventDraft, tanggal: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /></label>
             <div className="text-sm font-semibold">
               <label>Artis (opsional)</label>
-              <div className="mt-1.5 min-h-[42px] flex flex-wrap gap-2 rounded-md border border-[#D8DEDA] bg-white px-3 py-2 focus-within:border-[#0F766E]">
-                {eventDraft.artis_ids.map(id => {
-                  const artist = artists.find(a => a.id === id);
-                  return artist ? (
-                    <span key={id} className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F0] px-2.5 py-1 text-xs font-semibold text-[#0F766E]">
-                      {artist.nama}
-                      <button
-                        type="button"
-                        onClick={() => setEventDraft({ ...eventDraft, artis_ids: eventDraft.artis_ids.filter(aid => aid !== id) })}
-                        className="rounded-full hover:bg-[#D1E7DD]"
-                      >
-                        <X size={14} />
-                      </button>
-                    </span>
-                  ) : null;
-                })}
-                <select
-                  value=""
-                  onChange={(e) => {
-                    const id = Number(e.target.value);
-                    if (id && !eventDraft.artis_ids.includes(id)) {
-                      setEventDraft({ ...eventDraft, artis_ids: [...eventDraft.artis_ids, id] });
-                    }
-                    e.target.value = "";
-                  }}
-                  className="flex-1 min-w-[120px] border-0 bg-transparent py-0 text-sm outline-none"
-                >
-                  <option value="">+ Tambah artis</option>
-                  {artists
-                    .filter(a => !eventDraft.artis_ids.includes(a.id))
-                    .map((artist) => (
-                      <option key={artist.id} value={artist.id}>{artist.nama}</option>
-                    ))}
-                </select>
-              </div>
+              <ArtistLineupInput value={eventDraft.artis} onChange={(artis) => setEventDraft({ ...eventDraft, artis })} artists={artists} />
               <span className="mt-1 block text-xs font-normal text-[#6B7280]">
                 {eventDraft.kategori_event === "Festival" || eventDraft.kategori_event === "Workshop" || eventDraft.kategori_event === "Seminar"
-                  ? "Artis tidak wajib untuk kategori ini. Kosongkan jika lineup belum pasti."
-                  : "Pilih satu atau lebih artis yang akan tampil."}
+                  ? "Tidak wajib untuk kategori ini. Kosongkan jika lineup belum pasti."
+                  : "Ketik nama lalu Enter. Bisa lebih dari satu; artis pertama jadi yang utama."}
               </span>
-              {artists.length === 0 && (
-                <span className="mt-1 block text-xs font-normal text-amber-700">Tambahkan data artis terlebih dahulu.</span>
-              )}
             </div>
             <label className="text-sm font-semibold">Lokasi<input required placeholder="Nama venue" value={eventDraft.lokasi} onChange={(event) => setEventDraft({ ...eventDraft, lokasi: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /></label>
             <label className="text-sm font-semibold">Kota<input required list="daftar-kota" placeholder="Contoh: Jakarta" maxLength={80} value={eventDraft.kota} onChange={(event) => setEventDraft({ ...eventDraft, kota: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /><datalist id="daftar-kota">{kotaOptions(events).map((option) => <option key={option.slug} value={option.label} />)}</datalist><span className="mt-1 block text-xs font-normal text-[#6B7280]">Dipakai filter lokasi di navbar. Pilih dari daftar supaya penulisannya seragam.</span></label>

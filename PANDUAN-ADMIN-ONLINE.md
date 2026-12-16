@@ -49,7 +49,6 @@ Sidebar berada di sisi kiri dashboard dan konsisten di semua halaman.
 | Menu | Icon | Fungsi | URL |
 |------|------|--------|-----|
 | **Ringkasan** | 📊 | Dashboard utama dengan statistik | `/admin` |
-| **Artis** | 🎵 | Kelola data artis/performer | `/admin/artists` |
 | **Acara & Tiket** | 📅 | Kelola event dan kategori tiket | `/admin/events` |
 | **Pesanan** | 📋 | Verifikasi dan kelola pesanan | `/admin/orders` |
 | **Pindai Tiket** | 🎫 | Scan QR Code tiket di venue | `/admin/scan` |
@@ -139,29 +138,14 @@ Pesanan terbaru yang perlu dicek:
 
 ---
 
-## 🎵 Kelola Artis
+## 🎵 Artis (diisi lewat form acara)
 
-**URL:** `/admin/artists`
+Halaman Artis sudah tidak ada. Artis ditambahkan langsung saat **Buat acara / Edit acara**:
 
-### Fungsi Utama
-
-#### Tambah Artis Baru
-1. Klik tombol **"Tambah Artis"**
-2. Isi formulir:
-   - **Nama Artis:** (wajib)
-   - **Bio/Deskripsi:** (opsional)
-   - **Genre:** (opsional)
-3. Klik **"Simpan"**
-
-#### Edit Artis
-1. Klik tombol **"Edit"** pada artis yang ingin diubah
-2. Update data
-3. Klik **"Update"**
-
-#### Hapus Artis
-1. Klik tombol **"Hapus"**
-2. Konfirmasi penghapusan
-3. ⚠️ **Hati-hati:** Artis yang sudah terhubung dengan event tidak bisa dihapus
+1. Ketik nama di kolom **Artis**, lalu tekan **Enter**.
+2. Kalau nama sudah ada di sistem, pilih dari saran. Kalau belum, pilih **Buat artis baru "…"**.
+3. Untuk lebih dari satu artis, ulangi langkah di atas. Artis pertama menjadi yang utama; geser dengan tombol panah di chip.
+4. Klik nama artis baru (chip kuning) untuk mengisi genre.
 
 ---
 
