@@ -197,7 +197,7 @@ export default function AdminOrders() {
   const refundPendingCount = orders.filter(isRefundPending).length;
 
   return (
-    <AdminShell active="orders" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">TRANSAKSI</p><h2 className="mt-1 text-3xl font-bold tracking-tight">Pesanan</h2><p className="mt-2 text-sm text-[#6B7280]">Tinjau pembayaran dan pantau tiket yang sudah terbit.</p></div>
         <button type="button" onClick={() => { setLoading(true); loadOrders().catch((err) => setError(err instanceof Error ? err.message : "Pesanan gagal dimuat.")).finally(() => setLoading(false)); }} className="flex w-fit items-center gap-2 rounded-lg border border-[#D8DEDA] bg-white px-3.5 py-2.5 text-sm font-semibold hover:bg-[#F4F8F6]"><ClipboardList size={16} /> Muat ulang</button>

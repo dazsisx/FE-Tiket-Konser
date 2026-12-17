@@ -130,7 +130,7 @@ export default function AdminSalesReport() {
   const refundRows: Row[] = (report?.refund.per_status ?? []).filter((row) => row.transaksi > 0).map((row) => ({ key: row.status, label: refundLabel[row.status].label, sub: refundLabel[row.status].sub, ...row }));
 
   return (
-    <AdminShell active="sales-report" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">LAPORAN</p>

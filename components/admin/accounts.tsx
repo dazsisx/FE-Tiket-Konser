@@ -115,7 +115,7 @@ export default function AdminAccounts() {
   const canManage = tab === "petugas" || tab === "gate";
 
   return (
-    <AdminShell active="accounts" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">AKUN</p>

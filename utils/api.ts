@@ -312,6 +312,37 @@ export async function deleteAdminArtist(id: number): Promise<void> {
   await apiFetch<ApiMessageResponse>(`/artis/${id}`, { method: "DELETE" });
 }
 
+/** Kategori acara (master data di tabel kategori_event). jumlah_acara = acara yang memakai kategori ini. */
+export type KategoriEventItem = {
+  id: number;
+  slug: string;
+  label: string;
+  kelompok: string;
+  ikon: string;
+  tagline: string;
+  deskripsi: string;
+  urutan: number;
+  jumlah_acara: number;
+};
+export type KelompokKategori = { key: string; label: string };
+export type KategoriEventInput = { label: string; slug?: string; kelompok: string; ikon?: string; tagline?: string; deskripsi?: string };
+
+/** GET /api/event/kategori — daftar kategori + kelompok (publik) */
+export async function fetchKategoriEvent(): Promise<{ data: KategoriEventItem[]; kelompok: KelompokKategori[] }> {
+  const res = await apiFetch<{ success: boolean; data: KategoriEventItem[]; kelompok: KelompokKategori[] }>("/event/kategori");
+  return { data: res.data, kelompok: res.kelompok };
+}
+
+/** POST /api/event/kategori (id null) atau PUT /api/event/kategori/:id — admin */
+export async function saveKategoriEvent(id: number | null, input: KategoriEventInput): Promise<{ data: KategoriEventItem; message: string }> {
+  return apiFetch(id === null ? "/event/kategori" : `/event/kategori/${id}`, { method: id === null ? "POST" : "PUT", body: JSON.stringify(input) });
+}
+
+/** DELETE /api/event/kategori/:id — alihkan: id kategori tujuan, "none" = kosongkan kategori acara terkait (wajib bila kategori masih dipakai) */
+export async function deleteKategoriEvent(id: number, alihkan?: number | "none"): Promise<{ message: string }> {
+  return apiFetch(`/event/kategori/${id}${alihkan === undefined ? "" : `?alihkan=${alihkan}`}`, { method: "DELETE" });
+}
+
 export async function fetchAdminOrders(): Promise<PesananAdmin[]> {
   const res = await apiFetch<ApiListResponse<PesananAdmin>>("/pesanan");
   return res.data;

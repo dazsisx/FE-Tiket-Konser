@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Big_Shoulders } from "next/font/google";
 import BackButton from "@/components/ui/BackButton";
 import WishlistButton from "@/components/wishlist/WishlistButton";
-import { ArrowRight, BadgeCheck, ChevronDown, FileText, MapPin, CalendarDays, Clock, Share2, UserRound } from "lucide-react";
+import { ArrowRight, BadgeCheck, ChevronDown, FileText, MapPin, CalendarDays, Clock, Share2 } from "lucide-react";
 import { EventItem, getImageUrl, formatTanggal, getHargaTermurah } from "@/utils/api";
 import {
   KATEGORI_BY_SLUG,
@@ -37,7 +37,6 @@ const STATUS_LABEL: Record<string, string> = {
 const n = (i: number) => ({ "--n": i }) as CSSProperties;
 
 export default function EventDetail({ event }: EventDetailProps) {
-  const [activeTab, setActiveTab] = useState<"deskripsi" | "profil">("deskripsi");
   const [copied, setCopied] = useState(false);
   const [posterPortrait, setPosterPortrait] = useState(false);
 
@@ -55,7 +54,6 @@ export default function EventDetail({ event }: EventDetailProps) {
 
   // dari ringkasan di hero: buka tab deskripsi lalu gulir ke sana
   function keDeskripsi() {
-    setActiveTab("deskripsi");
     document.getElementById("deskripsi")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -209,33 +207,21 @@ export default function EventDetail({ event }: EventDetailProps) {
             </li>
           </ul>
 
-          {/* ===== Deskripsi / Profil ===== */}
+          {/* ===== Deskripsi ===== */}
           <section id="deskripsi" className="mt-14 scroll-mt-6">
             <div className={styles.tabs} role="tablist" aria-label="Informasi acara">
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeTab === "deskripsi"}
-                onClick={() => setActiveTab("deskripsi")}
+                aria-selected="true"
                 className={`${styles.display} ${styles.tab}`}
               >
                 <FileText size={20} aria-hidden="true" /> Deskripsi
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "profil"}
-                onClick={() => setActiveTab("profil")}
-                className={`${styles.display} ${styles.tab}`}
-              >
-                <UserRound size={20} aria-hidden="true" /> Profil kreator
-              </button>
             </div>
 
-            <p key={activeTab} className={styles.prose} role="tabpanel">
-              {activeTab === "deskripsi"
-                ? event.deskripsi || "Belum ada deskripsi untuk event ini."
-                : event.artis?.bio || "Belum ada profil kreator untuk event ini."}
+            <p className={styles.prose} role="tabpanel">
+              {event.deskripsi || "Belum ada deskripsi untuk event ini."}
             </p>
           </section>
         </div>

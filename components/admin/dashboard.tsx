@@ -118,7 +118,7 @@ export default function AdminDashboard() {
   const summary = dashboard?.ringkasan;
 
   return (
-    <AdminShell active="dashboard" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-sm font-semibold text-[#F59E0B]">RINGKASAN OPERASIONAL</p>

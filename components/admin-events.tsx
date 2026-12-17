@@ -234,7 +234,7 @@ export default function AdminEvents() {
   if (authLoading || !user || user.role !== "admin") return <main className="min-h-screen bg-[#F7FAF8]" />;
 
   return (
-    <AdminShell active="events" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">KATALOG</p>

@@ -52,7 +52,7 @@ export default function AdminShifts() {
   const ring = data?.ringkasan;
 
   return (
-    <AdminShell active="loket-shift" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <div className="mb-7">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">LOKET</p>
         <h2 className="mt-1 text-3xl font-bold tracking-tight">Shift Kasir</h2>

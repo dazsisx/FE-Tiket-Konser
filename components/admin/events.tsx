@@ -13,6 +13,7 @@ import {
   deleteTicketCategory,
   fetchArtists,
   fetchEvents,
+  fetchKategoriEvent,
   formatRupiah,
   formatTanggal,
   getImageUrl,
@@ -88,6 +89,9 @@ export default function AdminEvents() {
   const { user, isLoading: authLoading, logout } = useAuth();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [artists, setArtists] = useState<Artis[]>([]);
+  // Pilihan kategori acara dari database (CRUD di menu Kategori); daftar bawaan dipakai bila gagal dimuat.
+  const [kategoriOptions, setKategoriOptions] = useState<string[]>(() => KATEGORI.map((item) => item.label));
+  const loadKategoriOptions = () => fetchKategoriEvent().then((res) => setKategoriOptions(res.data.map((item) => item.label))).catch(() => undefined);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -111,7 +115,7 @@ export default function AdminEvents() {
   const [forceDeleteEventIds, setForceDeleteEventIds] = useState<number[]>([]);
 
   async function loadData() {
-    const [eventData, artistData] = await Promise.all([fetchEvents(), fetchArtists()]);
+    const [eventData, artistData] = await Promise.all([fetchEvents(), fetchArtists(), loadKategoriOptions()]);
     setEvents(eventData);
     setArtists(artistData);
     setSelectedId((current) => eventData.some((event) => event.id === current) ? current : eventData[0]?.id ?? null);
@@ -131,7 +135,7 @@ export default function AdminEvents() {
     }
 
     let cancelled = false;
-    Promise.all([fetchEvents(), fetchArtists()])
+    Promise.all([fetchEvents(), fetchArtists(), loadKategoriOptions()])
       .then(([eventData, artistData]) => {
         if (cancelled) return;
         setEvents(eventData);
@@ -548,7 +552,7 @@ export default function AdminEvents() {
   if (authLoading || !user || user.role !== "admin") return <main className="min-h-screen bg-[#F7FAF8]" />;
 
   return (
-    <AdminShell active="events" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">KATALOG</p>
@@ -819,7 +823,7 @@ export default function AdminEvents() {
             </div>
             <label className="text-sm font-semibold">Lokasi<input required placeholder="Nama venue" value={eventDraft.lokasi} onChange={(event) => setEventDraft({ ...eventDraft, lokasi: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /></label>
             <label className="text-sm font-semibold">Kota<input required list="daftar-kota" placeholder="Contoh: Jakarta" maxLength={80} value={eventDraft.kota} onChange={(event) => setEventDraft({ ...eventDraft, kota: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /><datalist id="daftar-kota">{kotaOptions(events).map((option) => <option key={option.slug} value={option.label} />)}</datalist><span className="mt-1 block text-xs font-normal text-[#6B7280]">Dipakai filter lokasi di navbar. Pilih dari daftar supaya penulisannya seragam.</span></label>
-            <label className="text-sm font-semibold">Kategori acara<select value={eventDraft.kategori_event} onChange={(event) => setEventDraft({ ...eventDraft, kategori_event: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]"><option value="">Belum dikategorikan</option>{KATEGORI.map((item) => <option key={item.slug} value={item.label}>{item.label}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#6B7280]">Menentukan halaman kategori tempat acara tampil.</span></label>
+            <label className="text-sm font-semibold">Kategori acara<select value={eventDraft.kategori_event} onChange={(event) => setEventDraft({ ...eventDraft, kategori_event: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]"><option value="">Belum dikategorikan</option>{(eventDraft.kategori_event && !kategoriOptions.includes(eventDraft.kategori_event) ? [eventDraft.kategori_event, ...kategoriOptions] : kategoriOptions).map((label) => <option key={label} value={label}>{label}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#6B7280]">Menentukan halaman kategori tempat acara tampil.</span></label>
             <label className="text-sm font-semibold">Status penjualan<select value={eventDraft.status} onChange={(event) => setEventDraft({ ...eventDraft, status: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]">{STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#6B7280]">Hanya status Dijual yang bisa dibeli, online maupun offline.</span></label>
             <label className="sm:col-span-2 text-sm font-semibold">Denah venue<select value={eventDraft.venue_layout} onChange={(event) => setEventDraft({ ...eventDraft, venue_layout: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]"><option value="">Otomatis (dibentuk dari kategori tiket)</option>{LAYOUT_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#6B7280]">Denah mengikuti kategori tiket. Kategori termahal otomatis ditempatkan paling dekat panggung.</span></label>
             <label className="sm:col-span-2 text-sm font-semibold">Deskripsi<textarea rows={4} value={eventDraft.deskripsi} onChange={(event) => setEventDraft({ ...eventDraft, deskripsi: event.target.value })} className="mt-1.5 w-full resize-y rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /></label>

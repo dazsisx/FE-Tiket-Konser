@@ -2,34 +2,44 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { BarChart3, CalendarDays, ClipboardList, FileText, LayoutDashboard, LogOut, Menu, ScrollText, UserCog, Wallet, X, Tags } from "lucide-react";
 import LokinLogo from "@/components/ui/LokinLogo";
 
-type AdminSection = "dashboard" | "events" | "categories" | "orders" | "sales-report" | "loket-laporan" | "loket-shift" | "accounts" | "audit" | "scan";
-
 const navigation = [
-  { label: "Ringkasan", href: "/admin", icon: LayoutDashboard, section: "dashboard" as const },
-  { label: "Acara & Tiket", href: "/admin/events", icon: CalendarDays, section: "events" as const },
-  { label: "Kategori", href: "/admin/categories", icon: Tags, section: "categories" as const },
-  { label: "Pesanan", href: "/admin/orders", icon: ClipboardList, section: "orders" as const },
-  { label: "Laporan Penjualan", href: "/admin/laporan", icon: BarChart3, section: "sales-report" as const },
-  { label: "Laporan Loket", href: "/admin/loket/laporan", icon: FileText, section: "loket-laporan" as const },
-  { label: "Shift Kasir", href: "/admin/loket/shift", icon: Wallet, section: "loket-shift" as const },
-  { label: "Akun & Petugas", href: "/admin/accounts", icon: UserCog, section: "accounts" as const },
-  { label: "Log Aktivitas", href: "/admin/audit", icon: ScrollText, section: "audit" as const },
+  { label: "Ringkasan", href: "/admin", icon: LayoutDashboard },
+  { label: "Acara & Tiket", href: "/admin/events", icon: CalendarDays },
+  { label: "Kategori", href: "/admin/categories", icon: Tags },
+  { label: "Pesanan", href: "/admin/orders", icon: ClipboardList },
+  { label: "Laporan Penjualan", href: "/admin/laporan", icon: BarChart3 },
+  { label: "Laporan Loket", href: "/admin/loket/laporan", icon: FileText },
+  { label: "Shift Kasir", href: "/admin/loket/shift", icon: Wallet },
+  { label: "Akun & Petugas", href: "/admin/accounts", icon: UserCog },
+  { label: "Log Aktivitas", href: "/admin/audit", icon: ScrollText },
 ];
 
+/**
+ * Menu aktif ditentukan dari URL (bukan dari prop yang harus diisi tiap halaman), jadi selalu sama dengan halaman yang
+ * sedang dibuka: setelah klik menu, back/forward, maupun refresh. "/admin" hanya cocok persis; menu lain juga cocok untuk
+ * sub-halamannya (mis. /admin/events/123). Halaman di luar menu (mis. /admin/artists) tidak menandai menu apa pun.
+ */
+export function isNavActive(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (href === "/admin") return path === "/admin";
+  return path === href || path.startsWith(`${href}/`);
+}
+
 export default function AdminShell({
-  active,
   userName,
   onLogout,
   children,
 }: {
-  active: AdminSection;
   userName: string;
   onLogout: () => void;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const initials = userName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase();
 
@@ -75,8 +85,8 @@ export default function AdminShell({
           <p className="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-gray-500">
             Main Menu
           </p>
-          {navigation.map(({ label, href, icon: Icon, section }) => {
-            const isActive = section === active;
+          {navigation.map(({ label, href, icon: Icon }) => {
+            const isActive = isNavActive(pathname, href);
             return (
               <Link
                 key={href}

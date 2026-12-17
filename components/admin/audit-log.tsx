@@ -12,6 +12,7 @@ const entities: Array<{ value: string; label: string }> = [
   { value: "pesanan", label: "Pesanan & refund" },
   { value: "event", label: "Acara & penugasan" },
   { value: "kategori_tiket", label: "Kategori tiket (harga/kuota)" },
+  { value: "kategori_event", label: "Kategori acara" },
   { value: "artis", label: "Artis" },
   { value: "akun", label: "Akun & login" },
   { value: "shift", label: "Shift kasir" },
@@ -34,6 +35,9 @@ const actionMeta: Record<string, { label: string; tone: "money" | "access" | "no
   "kategori.buat": { label: "Tambah kategori tiket", tone: "money" },
   "kategori.ubah": { label: "Ubah kategori tiket", tone: "money" },
   "kategori.hapus": { label: "Hapus kategori tiket", tone: "money" },
+  "kategori_event.buat": { label: "Tambah kategori acara", tone: "normal" },
+  "kategori_event.ubah": { label: "Ubah kategori acara", tone: "normal" },
+  "kategori_event.hapus": { label: "Hapus kategori acara", tone: "normal" },
   "event.buat": { label: "Buat acara", tone: "normal" },
   "event.ubah": { label: "Ubah acara", tone: "normal" },
   "event.tutup": { label: "Tutup penjualan", tone: "normal" },
@@ -127,7 +131,7 @@ export default function AdminAuditLog() {
   const rows = result?.data ?? [];
 
   return (
-    <AdminShell active="audit" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B7791F]">KEAMANAN</p>

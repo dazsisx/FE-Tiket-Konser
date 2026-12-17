@@ -28,7 +28,7 @@ export default function AdminScanPage() {
   }
 
   return (
-    <AdminShell active="scan" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <TicketScanner onLogout={logout} />
     </AdminShell>
   );

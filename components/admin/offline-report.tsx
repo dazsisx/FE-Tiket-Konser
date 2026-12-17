@@ -9,7 +9,7 @@ export default function AdminOfflineReport() {
   const { user, ready, logout } = useAdminGuard();
   if (!ready || !user) return <main className="min-h-screen bg-[#F7FAF8]" />;
   return (
-    <AdminShell active="loket-laporan" userName={user.nama} onLogout={logout}>
+    <AdminShell userName={user.nama} onLogout={logout}>
       <OfflineReportView admin />
     </AdminShell>
   );
