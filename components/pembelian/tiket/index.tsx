@@ -7,7 +7,7 @@ import { ArrowRight, CalendarDays, MapPin, Minus, Plus, RotateCw } from "lucide-
 import BackButton from "@/components/ui/BackButton";
 import VenueExplorer from "@/components/ui/VenueExplorer";
 import { fetchEventById, formatRupiah, getImageUrl, type EventItem, type KategoriTiket } from "@/utils/api";
-import { KATEGORI_BY_SLUG, formatHariTanggal, formatJamWib, kategoriOf } from "@/utils/kategori";
+import { formatHariTanggal, formatJamWib } from "@/utils/kategori";
 import styles from "./ticket-selection.module.css";
 
 /**
@@ -154,7 +154,8 @@ export default function TicketSelection() {
   );
 
   const posterUrl = event ? getImageUrl(event.poster) : null;
-  const kategori = event ? KATEGORI_BY_SLUG[kategoriOf(event)] : null;
+  // label kategori langsung dari data acara (events.kategori_event), tidak bergantung daftar di kode
+  const kategori = event?.kategori_event ? { label: event.kategori_event } : null;
   const jam = event ? formatJamWib(event.tanggal) : "";
 
   return (

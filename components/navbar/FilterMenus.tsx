@@ -4,8 +4,8 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, LayoutGrid, MapPin } from "lucide-react";
 import type { EventItem } from "@/utils/api";
-import { KATEGORI } from "@/utils/kategori";
-import { KATEGORI_ICONS as ICONS } from "@/utils/kategoriIcons";
+import { useKategori } from "@/contexts/KategoriContext";
+import { ikonKategori } from "@/utils/kategoriIcons";
 import { kotaLabelDariSlug, kotaPilihan } from "@/utils/kota";
 
 export type Panel = "search" | "kategori" | "lokasi" | "profile" | null;
@@ -35,6 +35,7 @@ export function KategoriMenu({
   kota: string | null;
 }) {
   const open = panel === "kategori";
+  const { kategori } = useKategori();
   const qs = kota ? `?kota=${kota}` : "";
 
   return (
@@ -56,8 +57,8 @@ export function KategoriMenu({
         <div className={`${popover} max-h-[calc(100vh-6rem)] w-[26rem] overflow-y-auto lg:w-[40rem] xl:w-[54rem]`}>
           {/* melebar ke samping (2/3/4 kolom) supaya daftar kategori tidak memanjang ke bawah */}
           <ul className="grid grid-cols-2 gap-1 lg:grid-cols-3 xl:grid-cols-4">
-            {KATEGORI.map((k) => {
-              const Icon = ICONS[k.slug];
+            {kategori.map((k) => {
+              const Icon = ikonKategori(k.ikon);
               return (
                 <li key={k.slug}>
                   <Link

@@ -24,7 +24,6 @@ import {
   type EventItem,
   type KategoriTiket,
 } from "@/utils/api";
-import { KATEGORI } from "@/utils/kategori";
 import { LAYOUT_OPTIONS } from "@/utils/venueLayouts";
 import { AREA_OPTIONS, areaLabel } from "@/components/ui/VenueMap";
 import { kotaOf, kotaOptions } from "@/utils/kota";
@@ -90,7 +89,7 @@ export default function AdminEvents() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [artists, setArtists] = useState<Artis[]>([]);
   // Pilihan kategori acara dari database (CRUD di menu Kategori); daftar bawaan dipakai bila gagal dimuat.
-  const [kategoriOptions, setKategoriOptions] = useState<string[]>(() => KATEGORI.map((item) => item.label));
+  const [kategoriOptions, setKategoriOptions] = useState<string[]>([]);
   const loadKategoriOptions = () => fetchKategoriEvent().then((res) => setKategoriOptions(res.data.map((item) => item.label))).catch(() => undefined);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [search, setSearch] = useState("");

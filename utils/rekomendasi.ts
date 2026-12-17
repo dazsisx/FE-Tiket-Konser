@@ -1,5 +1,5 @@
 import type { EventItem } from "@/utils/api";
-import { bandingTerlaris, kategoriOf, type KategoriSlug } from "@/utils/kategori";
+import { bandingTerlaris, kategoriOf, type KategoriDef, type KategoriSlug } from "@/utils/kategori";
 
 export type Rekomendasi = {
   /** Acara yang disarankan, skor tertinggi dulu. Kosong bila belum ada sinyal atau tidak ada yang cocok. */
@@ -20,12 +20,14 @@ export type Rekomendasi = {
  * @param kandidat    acara yang boleh direkomendasikan (sudah disaring lokasi/status)
  * @param sinyalIds   id event yang disimpan atau dibeli pengguna
  * @param kecualiIds  id yang tidak boleh muncul lagi (mis. yang sudah tampil di rail lain)
+ * @param daftarKategori kategori dari admin (useKategori), untuk mengenali kategori tiap acara
  */
 export function rekomendasiDariSinyal(
   semuaEvent: EventItem[],
   kandidat: EventItem[],
   sinyalIds: number[],
   kecualiIds: Set<number>,
+  daftarKategori: KategoriDef[],
   batas = 8
 ): Rekomendasi {
   const sinyal = new Set(sinyalIds);
@@ -35,8 +37,8 @@ export function rekomendasiDariSinyal(
   const bobotKategori = new Map<KategoriSlug, number>();
   const artisSinyal = new Set<number>();
   for (const e of asal) {
-    const k = kategoriOf(e);
-    bobotKategori.set(k, (bobotKategori.get(k) ?? 0) + 1);
+    const k = kategoriOf(e, daftarKategori)?.slug;
+    if (k) bobotKategori.set(k, (bobotKategori.get(k) ?? 0) + 1);
     if (e.artis_id) artisSinyal.add(e.artis_id);
   }
 
@@ -49,7 +51,7 @@ export function rekomendasiDariSinyal(
     }
   });
 
-  const skor = (e: EventItem) => (artisSinyal.has(e.artis_id) ? 3 : 0) + (bobotKategori.get(kategoriOf(e)) ?? 0);
+  const skor = (e: EventItem) => (artisSinyal.has(e.artis_id) ? 3 : 0) + (bobotKategori.get(kategoriOf(e, daftarKategori)?.slug ?? "") ?? 0);
 
   const items = kandidat
     .filter((e) => !sinyal.has(e.id) && !kecualiIds.has(e.id))

@@ -7,7 +7,7 @@ import { Big_Shoulders } from "next/font/google";
 import { Check, ChevronDown, Heart, History, LayoutDashboard, LogOut, Search,} from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
-import { KATEGORI } from "@/utils/kategori";
+import { useKategori } from "@/contexts/KategoriContext";
 import { kotaPilihan, toKotaParam } from "@/utils/kota";
 import SearchBox from "./SearchBox";
 import { KategoriMenu, LokasiMenu, type Panel } from "./FilterMenus";
@@ -105,6 +105,7 @@ export default function Navbar() {
   const kota = toKotaParam(searchParams.get("kota"));
   const kotaList = kotaPilihan(events);
   const kotaQs = kota ? `?kota=${kota}` : "";
+  const { kategori } = useKategori();
   const profileOpen = panel === "profile";
 
   // Klik di luar navbar menutup kartu yang terbuka
@@ -376,7 +377,7 @@ export default function Navbar() {
         >
           <p className="px-1 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9CA3AF]">Kategori</p>
           <div className="mb-4 grid grid-cols-2 gap-2">
-            {KATEGORI.map((k) => (
+            {kategori.map((k) => (
               <Link
                 key={k.slug}
                 href={`/kategori/${k.slug}${kotaQs}`}

@@ -11,6 +11,7 @@ import {
   deleteTicketCategory,
   fetchArtists,
   fetchEvents,
+  fetchKategoriEvent,
   formatRupiah,
   formatTanggal,
   getImageUrl,
@@ -22,7 +23,6 @@ import {
   type KategoriTiket,
 } from "@/utils/api";
 import { LAYOUT_OPTIONS, resolveLayout } from "@/utils/venueLayouts";
-import { KATEGORI } from "@/utils/kategori";
 
 type EventDraft = { nama_event: string; deskripsi: string; tanggal: string; lokasi: string; artis_id: string; venue_layout: string; kategori_event: string };
 type TicketDraft = { nama_kelas: string; harga: string; kuota: string };
@@ -46,6 +46,11 @@ function toDateTimeInput(value: string) {
 }
 
 export default function AdminEvents() {
+  // pilihan kategori diambil dari database (sama dengan halaman admin Kategori)
+  const [kategoriOptions, setKategoriOptions] = useState<string[]>([]);
+  useEffect(() => {
+    fetchKategoriEvent().then((res) => setKategoriOptions(res.data.map((item) => item.label))).catch(() => undefined);
+  }, []);
   const router = useRouter();
   const { user, isLoading: authLoading, logout } = useAuth();
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -316,7 +321,7 @@ export default function AdminEvents() {
             <label className="text-sm font-semibold">Tanggal dan waktu<input required type="datetime-local" value={eventDraft.tanggal} onChange={(event) => setEventDraft({ ...eventDraft, tanggal: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /></label>
             <label className="text-sm font-semibold">Artis<select required value={eventDraft.artis_id} onChange={(event) => setEventDraft({ ...eventDraft, artis_id: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]"><option value="">Pilih artis</option>{artists.map((artist) => <option key={artist.id} value={artist.id}>{artist.nama}</option>)}</select>{artists.length === 0 && <span className="mt-1 block text-xs font-normal text-amber-700">Tambahkan data artis terlebih dahulu.</span>}</label>
             <label className="sm:col-span-2 text-sm font-semibold">Lokasi<input required value={eventDraft.lokasi} onChange={(event) => setEventDraft({ ...eventDraft, lokasi: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /></label>
-            <label className="sm:col-span-2 text-sm font-semibold">Kategori acara<select value={eventDraft.kategori_event} onChange={(event) => setEventDraft({ ...eventDraft, kategori_event: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]"><option value="">Belum dikategorikan</option>{KATEGORI.map((item) => <option key={item.slug} value={item.label}>{item.label}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#6B7280]">Menentukan acara ini tampil di halaman kategori mana.</span></label>
+            <label className="sm:col-span-2 text-sm font-semibold">Kategori acara<select value={eventDraft.kategori_event} onChange={(event) => setEventDraft({ ...eventDraft, kategori_event: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]"><option value="">Belum dikategorikan</option>{kategoriOptions.map((label) => <option key={label} value={label}>{label}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#6B7280]">Menentukan acara ini tampil di halaman kategori mana.</span></label>
             <label className="sm:col-span-2 text-sm font-semibold">Denah venue<select value={eventDraft.venue_layout} onChange={(event) => setEventDraft({ ...eventDraft, venue_layout: event.target.value })} className="mt-1.5 w-full rounded-md border border-[#D8DEDA] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]"><option value="">Otomatis dari lokasi ({resolveLayout({ lokasi: eventDraft.lokasi }).name})</option>{LAYOUT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#6B7280]">Menentukan bentuk denah zona di halaman pembelian tiket.</span></label>
             <label className="sm:col-span-2 text-sm font-semibold">Deskripsi<textarea rows={4} value={eventDraft.deskripsi} onChange={(event) => setEventDraft({ ...eventDraft, deskripsi: event.target.value })} className="mt-1.5 w-full resize-y rounded-md border border-[#D8DEDA] px-3 py-2.5 font-normal outline-none focus:border-[#0F766E]" /></label>
             <label className="sm:col-span-2 flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-[#B7C8BF] p-3 text-sm text-[#475569]"><span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#EAF4F0] text-[#0F766E]"><ImagePlus size={18} /></span><span className="min-w-0 flex-1"><span className="block font-semibold">Poster acara</span><span className="block truncate text-xs text-[#6B7280]">{poster?.name ?? "PNG, JPG, WEBP hingga 5 MB"}</span></span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => setPoster(event.target.files?.[0] ?? null)} className="sr-only" /></label>

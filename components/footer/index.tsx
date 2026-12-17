@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone, ShieldCheck, Ticket } from "lucide-react";
 import { Big_Shoulders, Instrument_Sans } from "next/font/google";
-import { KATEGORI } from "@/utils/kategori";
+import ExploreColumn from "./ExploreColumn";
 import styles from "./footer.module.css";
 import LokinLogo from "@/components/ui/LokinLogo";
 
@@ -46,13 +46,6 @@ function FacebookIcon(props: React.SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
-
-// Hanya halaman yang benar-benar ada di app/.
-const exploreLinks = [
-  { label: "Beranda", href: "/" },
-  { label: "Semua Acara", href: "/kategori/semua" },
-  ...KATEGORI.map((k) => ({ label: k.label, href: `/kategori/${k.slug}` })),
-];
 
 const orderLinks = [
   { label: "Cek Pembelian", href: "/pembelian" },
@@ -175,7 +168,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          <LinkColumn title="Jelajahi" links={exploreLinks} dua />
+          <ExploreColumn title="Jelajahi" />
           <LinkColumn title="Pesanan & Akun" links={orderLinks} />
 
           <div>

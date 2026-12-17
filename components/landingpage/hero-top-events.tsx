@@ -22,8 +22,8 @@ import {
   getHargaTermurah,
 } from "@/utils/api";
 import { rekomendasiDariSinyal } from "@/utils/rekomendasi";
+import { useKategori } from "@/contexts/KategoriContext";
 import {
-  KATEGORI,
   bandingTerbaru,
   bandingTerlaris,
   potongTanggal,
@@ -372,6 +372,7 @@ function Rail({
 /* ---------- komponen utama ---------- */
 
 export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
+  const { kategori } = useKategori();
   // Filter kota dipilih lewat navbar dan disimpan di URL (?kota=jakarta)
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -428,7 +429,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
   // Rekomendasi: dari event yang disimpan/dibeli pengguna (kategori & artis yang sama).
   // Kalau belum ada sinyal, isi dengan acara lain yang belum tampil di rail Teratas.
   const topIds = new Set(topEvents.map((e) => e.id));
-  const personal = rekomendasiDariSinyal(events, filtered, sinyalIds, topIds);
+  const personal = rekomendasiDariSinyal(events, filtered, sinyalIds, topIds, kategori);
   const personalisasi = personal.items.length > 0;
   const recommendedEvents = personalisasi
     ? personal.items
@@ -454,7 +455,7 @@ export default function HeroAndTopEvents({ events }: { events: EventItem[] }) {
           <div className={`${styles.display} ${styles.ribbonTrack}`}>
             {[0, 1].map((n) => (
               <span key={n} className={styles.ribbonItem}>
-                {Array.from({ length: 3 }, () => `${KATEGORI.map((k) => k.label).join("   /   ")}   /   `).join("")}
+                {Array.from({ length: 3 }, () => `${kategori.map((k) => k.label).join("   /   ")}   /   `).join("")}
               </span>
             ))}
           </div>

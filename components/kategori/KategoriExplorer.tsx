@@ -2,37 +2,36 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowLeft, ArrowRight, LayoutGrid, MapPin, Mic2, type LucideIcon } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, MapPin, Mic2 } from "lucide-react";
+import { useKategori } from "@/contexts/KategoriContext";
 import {
   fetchEvents,
   formatRupiah,
   getImageUrl,
   type EventItem,
+  type KategoriEventItem,
   type KategoriTiket,
 } from "@/utils/api";
 import {
-  KATEGORI,
-  KATEGORI_BY_SLUG,
-  PAGE_BY_SLUG,
-  PAGE_KATEGORI,
+  SEMUA,
   bandingTerbaru,
   bandingTerlaris,
   formatHariTanggal,
   formatJamWib,
-  isPageSlug,
+  halamanKategori,
   kategoriOf,
+  keDaftarKategori,
   potongTanggal,
   rentangHarga,
   tampilPublik,
+  type PageDef,
   type PageSlug,
   type SortKey,
 } from "@/utils/kategori";
-import { KATEGORI_ICONS } from "@/utils/kategoriIcons";
+import { ikonKategori } from "@/utils/kategoriIcons";
 import { cocokKota, kotaLabelDariSlug, kotaOf } from "@/utils/kota";
 import styles from "./kategori.module.css";
-
-const ICONS: Record<PageSlug, LucideIcon> = { semua: LayoutGrid, ...KATEGORI_ICONS };
 
 /** Berapa kelas tiket yang langsung terlihat; sisanya dilipat. */
 const TIER_PREVIEW = 2;
@@ -57,8 +56,8 @@ function cocokKata(e: EventItem, q: string): boolean {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-function themeVars(slug: PageSlug): CSSProperties {
-  const { theme: t, ticketAccent } = PAGE_BY_SLUG[slug];
+function themeVars(def: PageDef): CSSProperties {
+  const { theme: t, ticketAccent } = def;
   return {
     "--bg": t.bg,
     "--ink": t.ink,
@@ -76,11 +75,14 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 
 export default function KategoriExplorer({
   initialSlug,
+  initialKategori,
   initialSort,
   initialKota,
   initialQ,
 }: {
   initialSlug: PageSlug;
+  /** kategori dari server untuk render pertama; setelah itu daftar mengikuti KategoriContext (selalu terbaru dari admin) */
+  initialKategori?: KategoriEventItem[];
   initialSort?: SortKey;
   /** slug kota dari ?kota= (null/undefined = semua lokasi) */
   initialKota?: string | null;
@@ -88,6 +90,18 @@ export default function KategoriExplorer({
   initialQ?: string;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  // Daftar tab = "Semua" + kategori dari admin. Sebelum konteks selesai memuat, pakai data dari server.
+  const { kategori: kategoriLive, siap } = useKategori();
+  const kategori = useMemo(
+    () => (siap ? kategoriLive : initialKategori ? keDaftarKategori(initialKategori) : []),
+    [siap, kategoriLive, initialKategori]
+  );
+  const halaman = useMemo(() => halamanKategori(kategori), [kategori]);
+  const halamanRef = useRef(halaman);
+  useEffect(() => {
+    halamanRef.current = halaman;
+  }, [halaman]);
   const [slug, setSlug] = useState<PageSlug>(initialSlug);
   const [sort, setSort] = useState<SortKey>(initialSort ?? "terdekat");
   const [kota, setKota] = useState<string | null>(initialKota ?? null);
@@ -123,7 +137,7 @@ export default function KategoriExplorer({
   // Tombol back/forward browser: ikuti URL tanpa menunggu tirai
   useEffect(() => {
     const last = pathname.split("/").filter(Boolean).pop() ?? "";
-    if (isPageSlug(last) && last !== slugRef.current && !busyRef.current) {
+    if (halamanRef.current.some((k) => k.slug === last) && last !== slugRef.current && !busyRef.current) {
       slugRef.current = last;
       setSlug(last);
     }
@@ -141,18 +155,20 @@ export default function KategoriExplorer({
   }, [slug]);
 
   const grouped = useMemo(() => {
-    const map = Object.fromEntries(PAGE_KATEGORI.map((k) => [k.slug, [] as EventItem[]])) as Record<PageSlug, EventItem[]>;
+    const map = Object.fromEntries(halaman.map((k) => [k.slug, [] as EventItem[]])) as Record<PageSlug, EventItem[]>;
     (events ?? [])
       // draft belum boleh tampil publik; "selesai" sudah lewat
       .filter(tampilPublik)
       .filter((e) => cocokKota(e, kota))
       .filter((e) => cocokKata(e, q))
       .forEach((e) => {
-        map[kategoriOf(e)].push(e);
+        // acara tanpa kategori (atau kategorinya sudah dihapus admin) hanya tampil di "Semua"
+        const k = kategoriOf(e, kategori);
+        if (k) map[k.slug]?.push(e);
         map.semua.push(e);
       });
     return map;
-  }, [events, kota, q]);
+  }, [events, kota, q, halaman, kategori]);
 
   // Chip filter bisa dilepas; URL ikut dibersihkan tanpa memuat ulang halaman
   const lepas = useCallback((key: "kota" | "q") => {
@@ -165,7 +181,7 @@ export default function KategoriExplorer({
   }, []);
 
   const list = useMemo(() => {
-    const rows = [...grouped[slug]];
+    const rows = [...(grouped[slug] ?? [])];
     if (sort === "termurah") {
       rows.sort((a, b) => (rentangHarga(a)?.min ?? Infinity) - (rentangHarga(b)?.min ?? Infinity));
     } else if (sort === "terlaris") {
@@ -204,9 +220,9 @@ export default function KategoriExplorer({
     setBusy(true);
     curtain.classList.remove(styles.intro); // kalau pembuka halaman belum selesai
 
-    const to = PAGE_BY_SLUG[target];
-    const from = PAGE_BY_SLUG[slugRef.current];
-    const dir = PAGE_KATEGORI.findIndex((k) => k.slug === target) > PAGE_KATEGORI.findIndex((k) => k.slug === from.slug) ? 1 : -1;
+    const semuaHalaman = halamanRef.current;
+    const to = semuaHalaman.find((k) => k.slug === target) ?? SEMUA;
+    const dir = semuaHalaman.findIndex((k) => k.slug === target) > semuaHalaman.findIndex((k) => k.slug === slugRef.current) ? 1 : -1;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // panel belakang = warna penegas tujuan, panel depan = warna halaman tujuan
@@ -286,11 +302,21 @@ export default function KategoriExplorer({
 
   /* ---------- tampilan ---------- */
 
-  const def = PAGE_BY_SLUG[slug];
-  const isSemua = slug === "semua";
-  const idx = PAGE_KATEGORI.findIndex((k) => k.slug === slug);
-  const nextIdx = (idx + 1) % PAGE_KATEGORI.length;
-  const nextDef = PAGE_KATEGORI[nextIdx];
+  const ditemukan = halaman.find((k) => k.slug === slug);
+  const def = ditemukan ?? SEMUA;
+  const isSemua = def.slug === "semua";
+  const idx = Math.max(0, halaman.indexOf(def));
+  const nextIdx = (idx + 1) % halaman.length;
+  const nextDef = halaman[nextIdx];
+
+  // Kategori yang sedang dibuka dihapus admin (daftar sudah termuat, slug sudah tidak ada): pindah ke "Semua".
+  useEffect(() => {
+    if (siap && !ditemukan) {
+      slugRef.current = "semua";
+      setSlug("semua");
+      router.replace(`/kategori/semua${window.location.search}`);
+    }
+  }, [siap, ditemukan, router]);
   const nextName = nextDef.slug === "semua" ? "semua acara" : nextDef.label;
   const loading = events === null && !error;
   const jumlahKelas = list.reduce((n, e) => n + (e.kategori_tiket?.length ?? 0), 0);
@@ -300,7 +326,7 @@ export default function KategoriExplorer({
   }, null);
 
   return (
-    <div className={styles.root} style={themeVars(slug)} data-kategori={slug}>
+    <div className={styles.root} style={themeVars(def)} data-kategori={def.slug}>
       <div className={styles.grain} aria-hidden="true" />
       {/* Pengaman: sembunyikan navbar global selama halaman ini tampil, apa pun layout induknya */}
       <style>{`header:has(.navbar-liquid-glass), nav.navbar-liquid-glass, .navbar-liquid-glass { display: none !important; }`}</style>
@@ -314,8 +340,8 @@ export default function KategoriExplorer({
 
         {/* ===== pemilih kategori ===== */}
         <nav ref={switcherRef} className={styles.switcher} aria-label="Kategori acara">
-          {PAGE_KATEGORI.map((k, i) => {
-            const Icon = ICONS[k.slug];
+          {halaman.map((k, i) => {
+            const Icon = ikonKategori(k.ikon);
             const active = k.slug === slug;
             return (
               <button
@@ -333,7 +359,7 @@ export default function KategoriExplorer({
                 </span>
                 <span className={`${styles.display} ${styles.tabLabel}`}>{k.label}</span>
                 <span className={styles.tabCount}>
-                  {events ? `${grouped[k.slug].length} acara` : "memuat…"}
+                  {events ? `${grouped[k.slug]?.length ?? 0} acara` : "memuat…"}
                 </span>
               </button>
             );
@@ -343,7 +369,7 @@ export default function KategoriExplorer({
         {/* ===== isi: di-remount tiap ganti kategori supaya animasi masuk diputar ulang ===== */}
         <div key={slug}>
           <header className={styles.hero}>
-            <p className={styles.kicker}>{isSemua ? "Semua kategori" : `Kategori ${pad(idx)} / ${pad(KATEGORI.length)}`}</p>
+            <p className={styles.kicker}>{isSemua ? "Semua kategori" : `Kategori ${pad(idx)} / ${pad(kategori.length)}`}</p>
 
             <h1 className={`${styles.display} ${styles.title}`} aria-label={def.label}>
               {Array.from(def.label).map((ch, i) =>
@@ -515,7 +541,7 @@ function TicketCard({ event, index }: { event: EventItem; index: number }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img className={styles.posterImg} src={poster} alt={`Poster ${event.nama_event}`} loading="lazy" />
         ) : (
-          <div className={`${styles.display} ${styles.posterEmpty}`} aria-hidden="true">{KATEGORI_BY_SLUG[kategoriOf(event)].label}</div>
+          <div className={`${styles.display} ${styles.posterEmpty}`} aria-hidden="true">{event.kategori_event || "Acara"}</div>
         )}
         <div className={styles.dateChip} aria-hidden="true">
           <span className={`${styles.display} ${styles.dateDay}`}>{hari}</span>

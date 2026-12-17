@@ -14,7 +14,7 @@ import {
   getImageUrl,
   type EventItem,
 } from "@/utils/api";
-import { KATEGORI_BY_SLUG, formatHariTanggal, formatJamWib, kategoriOf } from "@/utils/kategori";
+import { formatHariTanggal, formatJamWib } from "@/utils/kategori";
 import styles from "./checkout.module.css";
 
 /**
@@ -208,7 +208,7 @@ function CheckoutContent() {
   const canPay = agreedAll && kuotaCukup && !isSubmitting;
 
   const posterUrl = getImageUrl(event.poster);
-  const eventKategori = KATEGORI_BY_SLUG[kategoriOf(event)];
+  const eventKategori = { label: event.kategori_event || "Acara" };
   const jam = formatJamWib(event.tanggal);
   const initials =
     user.nama

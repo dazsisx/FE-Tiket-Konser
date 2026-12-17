@@ -13,6 +13,7 @@ import {
   type KategoriEventItem,
   type KelompokKategori,
 } from "@/utils/api";
+import { IKON_TERSEDIA } from "@/utils/kategoriIcons";
 
 type Draft = { label: string; slug: string; kelompok: string; ikon: string; tagline: string; deskripsi: string };
 type Notice = { type: "success" | "error"; text: string };
@@ -298,7 +299,9 @@ export default function AdminCategories() {
               </label>
               <label className="text-sm font-semibold sm:col-span-2">
                 Ikon
-                <input maxLength={LIMIT.ikon} value={draft.ikon} onChange={(e) => setDraft({ ...draft, ikon: e.target.value })} placeholder="Nama ikon lucide, contoh: music (opsional)" className={inputClass} />
+                <input list="ikon-kategori" maxLength={LIMIT.ikon} value={draft.ikon} onChange={(e) => setDraft({ ...draft, ikon: e.target.value })} placeholder="Pilih atau ketik nama ikon, contoh: music (opsional)" className={inputClass} />
+                <datalist id="ikon-kategori">{IKON_TERSEDIA.map((nama) => <option key={nama} value={nama} />)}</datalist>
+                <span className="mt-1 block text-xs font-normal text-[#6B7280]">Dipakai di navbar dan halaman kategori. Nama di luar daftar memakai ikon label.</span>
               </label>
               {formError && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 sm:col-span-2">{formError}</p>}
             </div>

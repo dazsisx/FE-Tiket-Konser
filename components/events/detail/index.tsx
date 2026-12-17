@@ -8,8 +8,8 @@ import BackButton from "@/components/ui/BackButton";
 import WishlistButton from "@/components/wishlist/WishlistButton";
 import { ArrowRight, BadgeCheck, ChevronDown, FileText, MapPin, CalendarDays, Clock, Share2 } from "lucide-react";
 import { EventItem, getImageUrl, formatTanggal, getHargaTermurah } from "@/utils/api";
+import { useKategori } from "@/contexts/KategoriContext";
 import {
-  KATEGORI_BY_SLUG,
   formatHariTanggal,
   formatJamWib,
   kategoriOf,
@@ -42,8 +42,11 @@ export default function EventDetail({ event }: EventDetailProps) {
 
   const posterUrl = getImageUrl(event.poster);
   const creatorName = event.artis?.nama ?? "Promotor";
-  const slug = kategoriOf(event);
-  const kategori = KATEGORI_BY_SLUG[slug];
+  // Label diambil dari kolom events.kategori_event (sudah pasti valid karena dijaga FK); slug dicari di daftar
+  // kategori dari admin. Acara tanpa kategori diarahkan ke halaman "Semua".
+  const { kategori: daftarKategori } = useKategori();
+  const slug = kategoriOf(event, daftarKategori)?.slug ?? "semua";
+  const kategori = { label: event.kategori_event || "Semua acara" };
   const { hari, bulan } = potongTanggal(event.tanggal);
   const jam = formatJamWib(event.tanggal);
   const range = rentangHarga(event);

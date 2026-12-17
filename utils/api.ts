@@ -115,7 +115,7 @@ export type EventItem = {
   poster: string | null;
   artis_id: number;
     status: "draft" | "aktif" | "ditutup" | "selesai";
-  /** Jenis event untuk halaman kategori (lihat utils/kategori.ts, mis. "Konser", "Stand-up Comedy"). Kosong = belum dikategorikan. */
+  /** Label kategori acara dari tabel kategori_event (mis. "Konser", "Stand-up Comedy"); dikelola admin. Kosong = belum dikategorikan. */
   kategori_event?: string | null;
   /** Kunci denah venue (arena | stadium | theater | club). Kosong = ditebak dari lokasi. */
   venue_layout?: string | null;
